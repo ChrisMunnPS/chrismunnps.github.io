@@ -64,6 +64,9 @@ Pick a mode on the start overlay or in the left panel:
 - **Boss Rush** — clears damage the core and charge shields; core pulses are
   absorbed by shields or inject junk lines. Defeating a core starts a tougher
   one.
+- **Sprint 40** — clear 40 lines to complete the run.
+- **Zen** — no game over; an overflow clears the well and the run continues.
+- **Score Attack** — a two-minute run with a countdown in Telemetry.
 
 ### Reactive synth audio-visuals
 
@@ -74,6 +77,11 @@ HUD lighting layer and shakes the board. The audio context is created and
 unlocked on the first real click or key press, and a short start cue confirms
 it is live. Audio never loads a file or network resource.
 
+The board background, grid, walls and preview slots are drawn into cached
+offscreen canvases and refreshed only when their inputs change. Cosmetic
+particles are recycled through a bounded pool instead of being reallocated on
+every clear or burst.
+
 ### Records, seeds and achievements
 
 - High scores save automatically as `PILOT` — there is no callsign input, no
@@ -82,16 +90,49 @@ it is live. Audio never loads a file or network resource.
 - Enter a **run seed** on the start screen, or press `DAILY` for today's UTC
   seed. Leave it blank for a generated seed. The active seed appears in
   Telemetry and in every post-game summary, so runs are reproducible.
-- SFX and high-contrast preferences persist locally. The two-step `CLEAR`
-  button in the header erases all local records, achievements and settings.
+- SFX, SFX volume, haptics, reduced motion, colorblind palette and high-contrast
+  preferences persist locally. The two-step `CLEAR` button in the header erases
+  all local records, achievements, streaks and settings.
 - The game-over overlay shows a full run summary: mode, seed, duration, score,
   lines, level, best combo, pieces, drops, gravity shifts, special blocks,
   powers used, record status and any badges unlocked this run.
 - Fourteen achievements are stored locally, including new ones for EMP bursts,
   magnetic locks, core detonations, armor breaks, gravity flips, and boss
   purges. Existing local records are preserved.
-- Active buffs show remaining seconds, and every power button shows its energy
-  cost and affordability.
+- Active buffs show remaining seconds and score multipliers, and every power
+  button shows its energy cost and affordability. Telemetry reports the last
+  energy gain and why it happened, plus a short log of special triggers.
+  Reaching full energy engages a 10-second `OVERDRIVE` that doubles score.
+
+### Replays and local data
+
+- The game loop uses a fixed timestep, and every input is logged with its tick.
+  `SAVE` archives the current run as a replay; `LOAD` reads one back; `PLAY`
+  watches it; `VERIFY` replays it and checks the archived score, lines and level.
+- Replays store only the mode, seed, input events and expected result — no
+  video, network service or personal data.
+- `EXPORT DATA` downloads a JSON backup of records, achievements, settings,
+  mode, streak and the loaded replay. `IMPORT DATA` restores it with the same
+  validation used for normal local storage.
+
+### Sharing, streaks and accessibility
+
+- `COPY` beside the seed field puts the current seed on the clipboard. After a
+  run, `SHARE RESULT` copies a short text summary with mode, seed, score, lines,
+  level, combo and piece count.
+- Completing a run with today's UTC daily seed advances a local daily streak.
+  The current streak and best streak appear in Telemetry and are included in
+  daily-run summaries. Only one completion per UTC day counts.
+- The Accessibility panel adds an independent haptics toggle, an SFX volume
+  slider, a manual reduced-motion switch and a colorblind palette cycle
+  (`DEFAULT`, `DEUTAN`, `PROTAN`, `TRITAN`). Reduced motion also follows the
+  operating system setting and suppresses HUD pulses, board shake and particles.
+- Buttons expose `aria-keyshortcuts`, canvases describe their current state to
+  screen readers, visible focus rings cover all controls, and `F1` or `?` opens
+  an in-board help overlay that auto-pauses an active run.
+- A connected gamepad is detected automatically. It can move, drop, rotate,
+  hold, flip gravity, toggle low-G, deploy powers and pause without changing
+  keyboard or touch controls.
 
 ## Controls
 
@@ -109,6 +150,12 @@ it is live. Audio never loads a file or network resource.
 | `1` – `4` | Deploy power |
 | `P` / `Esc` | Pause |
 | `R` | Restart |
+| `F1` / `?` | Open or close help |
+
+With a gamepad: left stick or D-pad moves, `A` hard-drops, `X` / `B` rotate,
+`Y` holds, `LB` flips gravity, `RB` toggles low-G, `LT` / `RT` deploy time
+dilation / row laser, `BACK` swaps pieces, `START` pauses, and `L3` deploys the
+ghost grid.
 
 On phones and tablets, a translucent floating **touch deck** appears at the
 bottom of the screen with movement, rotation, gravity, hold and ability buttons;
@@ -116,8 +163,9 @@ it stays hidden on non-touch devices. It has a compact landscape layout and
 uses vibration feedback where the browser supports it. The game auto-pauses
 when the window loses focus or the tab is hidden.
 
-A polite live region announces system messages, the canvases have text labels,
-and both reduced-motion and high-contrast modes are supported.
+A polite live region announces system messages, the canvases describe their
+contents, keyboard shortcuts are exposed to assistive tech, and reduced-motion,
+colorblind and high-contrast modes are supported.
 
 Project source: <https://github.com/chrismunnps/hyperdrop> (also linked in the
 in-app footer).
@@ -137,8 +185,8 @@ first-run, translate, and default-browser prompts disabled.
 - Records and achievements stay in `localStorage`, validated against a
   whitelist on load. Dynamic text uses `textContent`; no `innerHTML`, `eval`,
   or string-based timers.
-- Animations respect `prefers-reduced-motion`; particle count and FPS stepping
-  are bounded.
+- Animations respect `prefers-reduced-motion` and the in-game reduced-motion
+  switch; particle count and FPS stepping are bounded.
 
 ## Maintenance
 
@@ -152,10 +200,17 @@ bin/smoke               # headless desktop + touch verification
 ```
 
 `bin/smoke` needs Chromium in `PATH`, or set `CHROMIUM=/path/to/browser`. It
-checks CSP freshness, runtime errors, footer metadata, touch-deck visibility,
-power-button wiring, settings persistence, clear-data flow, seeded runs,
-mode-specific records, run summaries and power timers on desktop and touch
-variants. See `CHANGELOG.md` for release history.
+checks CSP freshness and real browser enforcement, runtime errors, footer
+metadata, touch-deck visibility, power-button wiring, settings persistence,
+clear-data flow, seeded runs, mode-specific records, run summaries, power
+timers, replay determinism, data import/export, clipboard sharing, daily
+streaks, expanded settings, colorblind palettes, help, new modes, feedback,
+gamepad controls, cached render layers, particle recycling and corrupt-storage
+fuzz inputs on desktop and touch variants.
+
+`.github/workflows/ci.yml` runs the same verification on pushes and pull
+requests, including the inline-script syntax check and the headless browser
+suite. See `CHANGELOG.md` for release history.
 
 ## License
 

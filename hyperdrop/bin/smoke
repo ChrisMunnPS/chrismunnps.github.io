@@ -9,6 +9,14 @@ Checks:
   - duplicated power buttons stay wired and synchronized
   - settings persistence, clear-data flow, seeded runs, mode records,
     run summaries and power timers
+  - fixed-timestep replay determinism, replay loading, data export/import,
+    and real CSP enforcement in the browser
+  - seed/result copying, daily streaks, expanded accessibility settings,
+    colorblind palettes and keyboard help
+  - sprint/zen/score-attack modes, score multipliers, energy reasons,
+    special-trigger logs and gamepad controls
+  - cached board/preview layers, particle recycling and corrupt-storage fuzz
+    inputs
 
 Requires Chromium in PATH, or set CHROMIUM=/path/to/browser.
 """
@@ -32,6 +40,25 @@ FIRST_SCRIPT = b"<script>\n(function () {"
 BOOTSTRAP = """<script>
 window.__hdErrors = [];
 window.addEventListener('error', function (e) { window.__hdErrors.push(e.message); });
+window.__hdCopied = [];
+try {
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText: function (text) {
+        window.__hdCopied.push(String(text));
+        return Promise.resolve();
+      }
+    }
+  });
+} catch (err) {}
+window.__hdPad = null;
+try {
+  Object.defineProperty(navigator, 'getGamepads', {
+    configurable: true,
+    value: function () { return window.__hdPad ? [window.__hdPad] : []; }
+  });
+} catch (err) {}
 %s</script>
 """
 
@@ -59,7 +86,13 @@ TEST_SCRIPT = """<script>
         check('footerText', !!link && link.textContent.trim() === 'https://github.com/chrismunnps/hyperdrop');
         check('footerVersion', !!footer && /\\bv\\d+\\.\\d+(?:\\.\\d+)?\\b/.test(footer.textContent));
 
-        var required = ['srStatus', 'hcBtn', 'clearBtn', 'seedInput', 'dailyBtn', 'seedValue', 'overlaySummary'];
+        var required = ['srStatus', 'hcBtn', 'clearBtn', 'seedInput', 'dailyBtn', 'seedValue',
+          'overlaySummary', 'replayStatus', 'replayCount', 'saveReplayBtn', 'loadReplayBtn',
+          'playReplayBtn', 'verifyReplayBtn', 'exportDataBtn', 'importDataBtn',
+          'replayFile', 'dataFile', 'helpBtn', 'helpOverlay', 'helpCloseBtn',
+          'copySeedBtn', 'shareBtn', 'hapticsBtn', 'motionBtn', 'paletteBtn',
+          'volumeInput', 'volumeValue', 'streakValue', 'goalRow', 'goalLabel',
+          'goalValue', 'multiplierValue', 'energyReason', 'specialLog'];
         check('newElements', required.filter(function (id) { return !document.getElementById(id); }).length === 0);
         var sr = document.getElementById('srStatus');
         check('srLive', !!sr && sr.getAttribute('aria-live') === 'polite');
@@ -72,7 +105,60 @@ TEST_SCRIPT = """<script>
         var savedSettings = null;
         try { savedSettings = JSON.parse(localStorage.getItem('hyperdrop.settings.v1')); } catch (err) {}
         check('settingsSaved', !!savedSettings && savedSettings.highContrast === false
-          && savedSettings.sfx === true && savedSettings.haptics === true);
+          && savedSettings.sfx === true && savedSettings.haptics === true
+          && savedSettings.sfxVolume === 70 && savedSettings.reduceMotion === false
+          && savedSettings.palette === 'default');
+
+        var hapticsBtn = document.getElementById('hapticsBtn');
+        hapticsBtn.click();
+        check('hapticsOff', t.settings.haptics === false
+          && hapticsBtn.getAttribute('aria-pressed') === 'false'
+          && document.getElementById('hapticsState').textContent === 'OFF');
+        hapticsBtn.click();
+        check('hapticsOn', t.settings.haptics === true
+          && hapticsBtn.getAttribute('aria-pressed') === 'true'
+          && document.getElementById('hapticsState').textContent === 'ON');
+
+        var volumeInput = document.getElementById('volumeInput');
+        volumeInput.value = '40';
+        volumeInput.dispatchEvent(new Event('input', { bubbles: true }));
+        check('volumeSetting', t.settings.sfxVolume === 40
+          && document.getElementById('volumeValue').textContent === '40%');
+        volumeInput.value = '70';
+        volumeInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+        var defaultZ = t.cellColor('Z');
+        var paletteBtn = document.getElementById('paletteBtn');
+        paletteBtn.click();
+        check('paletteChanged', t.settings.palette === 'deutan'
+          && document.getElementById('paletteState').textContent === 'DEUTAN'
+          && t.cellColor('Z') !== defaultZ);
+        paletteBtn.click(); paletteBtn.click(); paletteBtn.click();
+        check('paletteRestored', t.settings.palette === 'default'
+          && t.cellColor('Z') === defaultZ);
+
+        var motionBtn = document.getElementById('motionBtn');
+        motionBtn.click();
+        check('motionReduced', document.documentElement.classList.contains('reduced-motion')
+          && motionBtn.getAttribute('aria-pressed') === 'true'
+          && document.getElementById('motionState').textContent === 'ON');
+        motionBtn.click();
+        check('motionFull', !document.documentElement.classList.contains('reduced-motion')
+          && document.getElementById('motionState').textContent === 'OFF');
+
+        var helpOverlay = document.getElementById('helpOverlay');
+        document.getElementById('helpBtn').click();
+        check('helpOpen', !helpOverlay.hidden
+          && document.activeElement === document.getElementById('helpCloseBtn'));
+        document.getElementById('helpCloseBtn').click();
+        check('helpClosed', helpOverlay.hidden);
+
+        var shortcutButtons = document.querySelectorAll('.power[data-power], .lab-btn, #pauseBtn, #helpBtn');
+        var shortcuts = true;
+        Array.prototype.forEach.call(shortcutButtons, function (btn) {
+          if (!btn.getAttribute('aria-keyshortcuts')) shortcuts = false;
+        });
+        check('keyShortcuts', shortcuts);
 
         document.getElementById('primaryBtn').click();
         t.game.energy = 100;
@@ -152,16 +238,182 @@ TEST_SCRIPT = """<script>
         check('summaryShown', !!summary && !summary.hidden
           && /TEST123/.test(summary.textContent) && /MODE/.test(summary.textContent));
 
+        document.getElementById('copySeedBtn').click();
+        check('copySeed', window.__hdCopied.indexOf('TEST123') !== -1);
+        var shareText = t.buildShareText();
+        check('shareText', /TEST123/.test(shareText) && /SURVIVAL/.test(shareText)
+          && /1,234/.test(shareText));
+        check('shareVisible', !document.getElementById('shareBtn').hidden);
+        document.getElementById('shareBtn').click();
+        check('shareCopy', window.__hdCopied.indexOf(shareText) !== -1);
+
+        document.getElementById('seedInput').value = 'REPLAY1';
+        t.resetGame();
+        t.hardDrop(); t.logReplay('hardDrop');
+        t.rotate(1); t.logReplay('rotate');
+        var replay = t.buildReplay();
+        check('replayBuilt', replay.seed === 'REPLAY1' && replay.events.length === 2
+          && replay.ticks >= 0 && replay.expected.score === t.game.score);
+        t.gameOver();
+        t.startPlayback(replay);
+        t.game.replayVerify = true;
+        var replayGuard = 0;
+        while (t.game.playback && replayGuard++ < 1200) t.stepGame();
+        check('replayDeterministic', !t.game.playback
+          && t.game.score === replay.expected.score && t.game.lines === replay.expected.lines
+          && t.game.level === replay.expected.level);
+        check('replayVerified', /VERIFIED|MISMATCH/.test(document.getElementById('overlayTitle').textContent));
+
+        var exported = t.exportDataObject();
+        exported.settings.highContrast = true;
+        check('dataImport', t.importDataObject(exported)
+          && document.documentElement.classList.contains('hc')
+          && t.scoresForMode('survival').some(function (entry) { return entry.score === 1234; }));
+
+        localStorage.setItem('hyperdrop.streak.v1', JSON.stringify({
+          current: 4, best: 4, lastDay: t.shiftedDailyLabel(-1).slice(2)
+        }));
+        t.loadStreak();
+        document.getElementById('dailyBtn').click();
+        t.resetGame();
+        t.game.score = 50;
+        t.gameOver();
+        check('dailyStreak', t.getStreak().current === 5 && t.getStreak().best === 5
+          && t.getStreak().lastDay === document.getElementById('seedInput').value.slice(2)
+          && /DAILY STREAK/.test(document.getElementById('overlaySummary').textContent));
+        t.recordDailyRun();
+        check('streakOncePerDay', t.getStreak().current === 5);
+
+        t.selectMode('sprint');
+        t.resetGame();
+        t.game.lines = t.SPRINT_LINES;
+        t.checkModeGoal();
+        check('sprintMode', Object.keys(t.MODE_INFO).length === 7
+          && t.game.phase === 'gameover'
+          && /GOAL CLEARED/.test(document.getElementById('overlayTitle').textContent));
+
+        t.game.phase = 'gameover';
+        t.selectMode('zen');
+        t.resetGame();
+        t.gameOver();
+        check('zenMode', t.game.phase === 'playing' && !!t.game.active
+          && t.game.board.every(function (row) { return row.every(function (c) { return !c; }); }));
+
+        t.game.phase = 'gameover';
+        t.selectMode('scoreattack');
+        t.resetGame();
+        check('scoreattackClock', t.gameTimeLeft() === t.SCORE_ATTACK_MS
+          && !document.getElementById('goalRow').hidden);
+        t.game.runMs = t.SCORE_ATTACK_MS;
+        t.stepGame();
+        check('scoreattackMode', t.game.phase === 'gameover'
+          && /RUN COMPLETE/.test(document.getElementById('overlayTitle').textContent));
+
+        t.game.phase = 'gameover';
+        t.selectMode('classic');
+        t.resetGame();
+        t.addEnergy(100, 'SMOKE');
+        t.game.energy = 90;
+        t.addEnergy(10, 'SMOKE CLEAR');
+        t.updateHUD();
+        check('overdrive', t.game.boostUntil > t.game.timeMs
+          && t.scoreMultiplier() === 2
+          && document.getElementById('multiplierValue').textContent === '×2.00');
+        check('energyFeedback', /\\+10 energy · SMOKE CLEAR/.test(document.getElementById('energyReason').textContent)
+          && /Overdrive engaged/.test(document.getElementById('specialLog').textContent));
+
+        t.resetGame();
+        function makePad() {
+          var buttons = [], j;
+          for (j = 0; j < 12; j += 1) buttons.push({ pressed: false, value: 0 });
+          return { id: 'Smoke Pad', axes: [0, 0], buttons: buttons };
+        }
+        var beforeDrop = t.game.stats.hardDrops || 0;
+        window.__hdPad = makePad();
+        window.__hdPad.buttons[0].pressed = true;
+        t.pollGamepad();
+        check('gamepadDrop', (t.game.stats.hardDrops || 0) === beforeDrop + 1);
+        window.__hdPad.buttons[0].pressed = false;
+        t.pollGamepad();
+        window.__hdPad.buttons[9].pressed = true;
+        t.pollGamepad();
+        check('gamepadPause', t.game.phase === 'paused');
+        window.__hdPad.buttons[9].pressed = false;
+        t.pollGamepad();
+        window.__hdPad.buttons[9].pressed = true;
+        t.pollGamepad();
+        check('gamepadResume', t.game.phase === 'playing');
+        window.__hdPad = null;
+        t.pollGamepad();
+
+        t.render();
+        var cacheInfo = t.getRenderCacheInfo();
+        check('staticLayers', cacheInfo.boardWidth > 0
+          && cacheInfo.boardKey.length > 0
+          && cacheInfo.previewKeys.indexOf('nextCanvas') !== -1
+          && cacheInfo.previewKeys.indexOf('holdCanvas') !== -1);
+
+        t.resetGame();
+        var poolBefore = t.getParticlePoolSize();
+        t.spawnClearParticles(4);
+        t.updateParticles(2000);
+        check('particlePool', t.game.particles.length === 0
+          && t.getParticlePoolSize() >= poolBefore + 5);
+
+        var fuzzPieces = ['', '{', '[]', 'null', '{}', '{"scores":', '[', '"__proto__"',
+          'NaN', '1e309', '{"current":-9,"best":"x"}', '[null,{},"x",[]]', 'true',
+          '{"sfxVolume":9999,"palette":"__proto__"}'];
+        var fuzzState = 123456789;
+        function fuzzRandom() {
+          fuzzState = (fuzzState * 1103515245 + 12345) & 0x7fffffff;
+          return fuzzState / 0x80000000;
+        }
+        var fuzzOk = true, fuzzError = '';
+        for (var f = 0; f < 32; f += 1) {
+          var a = fuzzPieces[Math.floor(fuzzRandom() * fuzzPieces.length)];
+          var b = fuzzPieces[Math.floor(fuzzRandom() * fuzzPieces.length)];
+          var c = fuzzPieces[Math.floor(fuzzRandom() * fuzzPieces.length)];
+          var corrupt = a + b + c;
+          localStorage.setItem('neonstack.scores.v1', corrupt);
+          localStorage.setItem('hyperdrop.settings.v1', corrupt);
+          localStorage.setItem('hyperdrop.streak.v1', corrupt);
+          localStorage.setItem('hyperdrop.replay.v1', corrupt);
+          try {
+            t.loadScores();
+            t.loadSettings();
+            t.applySettings();
+            t.loadStreak();
+            t.updateStreakUI();
+            var parsed = null;
+            try { parsed = t.parseSafe(corrupt); } catch (err) { parsed = null; }
+            if (parsed !== null) {
+              t.sanitizeReplay(parsed);
+              t.importDataObject(parsed);
+            }
+          } catch (err) { fuzzOk = false; fuzzError = err && err.message ? err.message : String(err); }
+        }
+        if (fuzzError) log.push('FUZZ_ERROR:' + fuzzError);
+        check('storageFuzz', fuzzOk && Array.isArray(t.game.scores)
+          && t.game.scores.length <= 200
+          && t.settings.sfxVolume >= 0 && t.settings.sfxVolume <= 100
+          && ['default', 'deutan', 'protan', 'tritan'].indexOf(t.settings.palette) !== -1
+          && t.getStreak().current >= 0 && t.getStreak().best >= 0);
+        check('storageFuzzNoPollution', Object.prototype.polluted !== true
+          && ({}).polluted !== true);
+
         var clearBtn = document.getElementById('clearBtn');
         clearBtn.click();
         check('clearArmed', clearBtn.textContent === 'CONFIRM?');
         clearBtn.click();
         check('clearData', t.scoresForMode('survival').length === 0
           && !document.documentElement.classList.contains('hc')
+          && !document.documentElement.classList.contains('reduced-motion')
+          && t.getStreak().current === 0
           && !document.getElementById('scoreEmpty').hidden);
         try {
           check('storageCleared', !localStorage.getItem('neonstack.scores.v1')
-            && !localStorage.getItem('hyperdrop.settings.v1'));
+            && !localStorage.getItem('hyperdrop.settings.v1')
+            && !localStorage.getItem('hyperdrop.streak.v1'));
         } catch (err) { check('storageCleared', false); }
       }
     } catch (err) {
@@ -234,7 +486,26 @@ def build_variant(source: bytes, touch: bool) -> bytes:
         b"POWERS: POWERS, POWER_COST: POWER_COST, usePower: usePower, "
         b"resetGame: resetGame, gameOver: gameOver, archiveScore: archiveScore, "
         b"scoresForMode: scoresForMode, renderScores: renderScores, "
-        b"loadScores: loadScores, saveScores: saveScores, settings: settings };\n"
+        b"loadScores: loadScores, saveScores: saveScores, settings: settings, "
+        b"logReplay: logReplay, buildReplay: buildReplay, startPlayback: startPlayback, "
+        b"stepGame: stepGame, TICK_MS: TICK_MS, loadReplayObject: loadReplayObject, "
+        b"hardDrop: hardDrop, rotate: rotate, "
+        b"cellColor: cellColor, buildShareText: buildShareText, copyText: copyText, "
+        b"openHelp: openHelp, closeHelp: closeHelp, loadStreak: loadStreak, "
+        b"getStreak: function () { return streak; }, shiftedDailyLabel: shiftedDailyLabel, "
+        b"recordDailyRun: recordDailyRun, selectMode: selectMode, "
+        b"SPRINT_LINES: SPRINT_LINES, SCORE_ATTACK_MS: SCORE_ATTACK_MS, "
+        b"MODE_INFO: MODE_INFO, checkModeGoal: checkModeGoal, "
+        b"gameTimeLeft: gameTimeLeft, addEnergy: addEnergy, pollGamepad: pollGamepad, "
+        b"scoreMultiplier: scoreMultiplier, loadSettings: loadSettings, applySettings: applySettings, "
+        b"loadStreak: loadStreak, loadScores: loadScores, parseSafe: parseSafe, "
+        b"sanitizeReplay: sanitizeReplay, updateStreakUI: updateStreakUI, "
+        b"spawnClearParticles: spawnClearParticles, updateParticles: updateParticles, "
+        b"getParticlePoolSize: function () { return particlePool.length; }, "
+        b"getRenderCacheInfo: function () { return { boardWidth: boardStaticLayer.width, "
+        b"boardKey: boardStaticKey, previewKeys: Object.keys(previewLayers) }; }, "
+        b"render: render, "
+        b"exportDataObject: exportDataObject, importDataObject: importDataObject };\n"
     )
     variant = variant.replace(HOOK_NEEDLE, hook + HOOK_NEEDLE, 1)
     variant = variant.replace(b"</body>", TEST_SCRIPT.encode() + b"</body>", 1)
@@ -253,6 +524,8 @@ def run_variant(browser: str, tmp: Path, source: bytes, touch: bool) -> None:
             "--no-sandbox",
             "--disable-gpu",
             "--disable-dev-shm-usage",
+            "--no-first-run",
+            "--user-data-dir=" + str(tmp / ("profile-" + name)),
             "--virtual-time-budget=3000",
             "--dump-dom",
             page.as_uri(),
@@ -278,6 +551,45 @@ def run_variant(browser: str, tmp: Path, source: bytes, touch: bool) -> None:
         fail(f"{name}: smoke checks failed")
 
 
+def run_csp_variant(browser: str, tmp: Path, source: bytes, tamper: bool) -> None:
+    """Load the real page with CSP intact; a tampered script must be blocked."""
+    name = "csp-tampered" if tamper else "csp-live"
+    page = tmp / f"hyperdrop-{name}.html"
+    data = source
+    if tamper:
+        data = data.replace(b"</script>", b"/* csp-tamper */\n</script>", 1)
+    page.write_bytes(data)
+    ok = False
+    ran = False
+    for attempt in range(3):
+        result = subprocess.run(
+            [
+                browser,
+                "--headless",
+                "--no-sandbox",
+                "--disable-gpu",
+                "--disable-dev-shm-usage",
+                "--no-first-run",
+                "--user-data-dir=" + str(tmp / ("profile-" + name + "-" + str(attempt))),
+                "--disable-background-timer-throttling",
+                "--disable-renderer-backgrounding",
+                "--virtual-time-budget=8000",
+                "--dump-dom",
+                page.as_uri(),
+            ],
+            capture_output=True,
+            timeout=45,
+        )
+        dom = html_mod.unescape(result.stdout.decode("utf-8", "replace"))
+        ran = re.search(r'<canvas id="board"[^>]*\bwidth=', dom) is not None
+        ok = not ran if tamper else ran
+        if ok:
+            break
+    print(f"{name}: scriptRan={str(ran).lower()}|expected={str(not tamper).lower()}|{'PASS' if ok else 'FAIL'}")
+    if not ok:
+        fail(f"{name}: CSP enforcement check failed")
+
+
 def main() -> None:
     source = PAGE.read_bytes()
     browser = find_browser()
@@ -286,6 +598,8 @@ def main() -> None:
         tmp = Path(directory)
         run_variant(browser, tmp, source, touch=False)
         run_variant(browser, tmp, source, touch=True)
+        run_csp_variant(browser, tmp, source, tamper=False)
+        run_csp_variant(browser, tmp, source, tamper=True)
     print("smoke: all checks passed")
 
 
