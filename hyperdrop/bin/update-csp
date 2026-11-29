@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Regenerate the strict CSP hashes for the inline <style> and <script> blocks.
+
+Usage:
+  bin/update-csp          rewrite index.html with current hashes
+  bin/update-csp --check  verify hashes without editing (used by bin/smoke)
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PAGE = ROOT / "index.html"
+
+
+def fail(message: str) -> None:
+    raise SystemExit("update-csp: " + message)
+
+
+def sha256_b64(data: bytes) -> bytes:
+    return base64.b64encode(hashlib.sha256(data).digest())
+
+
+def inline_source(blob: bytes, tag: str) -> bytes:
+    pattern = rb'<' + tag.encode() + rb'(?:\s[^>]*)?>(.*?)</' + tag.encode() + rb'>'
+    matches = re.findall(pattern, blob, re.S)
+    if len(matches) != 1:
+        fail(f"expected exactly one <{tag}> block, found {len(matches)}")
+    return matches[0]
+
+
+def swap_hash(meta: bytes, tag: str, digest: bytes) -> bytes:
+    pattern = rb'(' + tag.encode() + rb"-src 'sha256-)[^']*(')"
+    updated, count = re.subn(
+        pattern, lambda m: m.group(1) + digest + m.group(2), meta, count=1
+    )
+    if count != 1:
+        fail(f"could not find {tag}-src directive in CSP meta tag")
+    return updated
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    check_only = args == ["--check"]
+    if args and not check_only:
+        fail("usage: bin/update-csp [--check]")
+
+    blob = PAGE.read_bytes()
+    meta_match = re.search(
+        rb'(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(")', blob
+    )
+    if not meta_match:
+        fail("CSP meta tag not found")
+    old_meta = meta_match.group(2)
+
+    new_meta = old_meta
+    for tag in ("style", "script"):
+        digest = sha256_b64(inline_source(blob, tag))
+        new_meta = swap_hash(new_meta, tag, digest)
+        print(f"{tag}-src 'sha256-{digest.decode()}'")
+
+    if check_only:
+        if new_meta != old_meta:
+            fail("CSP hashes are stale; run bin/update-csp")
+        print("CSP hashes verified")
+        return
+
+    if new_meta == old_meta:
+        print("CSP hashes already current")
+        return
+
+    updated = blob[: meta_match.start(2)] + new_meta + blob[meta_match.end(2) :]
+    PAGE.write_bytes(updated)
+    print(f"Updated CSP hashes in {PAGE.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

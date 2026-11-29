@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RmSLdVIPHe4i6GpsPw61hgKCAXIOG8zgHL7GWcaKCC8='; style-src 'sha256-PgwK24NEdCfS9Jc24APrTGTjUV4hV2uk+9d6971r5qE='; img-src 'none'; media-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-asE+2ZcJ5NOwip1o/YJ8DKdTTPUhZ47WW0gDk50HiDc='; style-src 'sha256-8kp/rNxplf636aL2W8U/u2izxgJYE58zilKhH8Vmh0o='; img-src 'none'; media-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Hyperdrop — a futuristic gravity-bending block game. No music, no network, no tracking.">
@@ -389,21 +389,54 @@
   .toast .toast-name { display: block; color: #fff; font-size: 11px; letter-spacing: .08em; margin-top: 2px; }
   @keyframes toast-in { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
 
-  /* ---- Touch controls ---- */
-  .touch-controls { display: none; gap: 8px; margin-top: 16px; }
+  /* ---- Translucent touch controller (touch devices only) ---- */
+  .touch-controls {
+    display: none;
+    position: fixed;
+    left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 15;
+    width: min(660px, calc(100vw - 20px));
+    padding: 10px 12px 12px;
+    background: rgba(8, 14, 34, .46);
+    border: 1px solid rgba(34, 232, 255, .26);
+    box-shadow: 0 14px 42px rgba(0, 0, 0, .5), inset 0 0 22px rgba(34, 232, 255, .07);
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    clip-path: polygon(0 11px, 11px 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%);
+  }
+  .touch-device .touch-controls { display: block; }
+  .touch-device .shell { padding-bottom: 190px; }
+  .controller-head {
+    display: flex; justify-content: space-between; gap: 8px;
+    margin-bottom: 8px;
+    color: var(--cyan); font-size: 9px; letter-spacing: .16em;
+  }
+  .controller-head .link-state { color: var(--lime); }
+  .touch-row { display: flex; gap: 7px; }
+  .touch-row + .touch-row { margin-top: 8px; }
   .touch-btn {
-    flex: 1; min-height: 52px;
+    flex: 1; min-width: 0; min-height: 46px;
     color: var(--text);
-    background: rgba(18, 26, 58, .85);
-    border: 1px solid var(--line);
+    background: rgba(34, 232, 255, .1);
+    border: 1px solid rgba(34, 232, 255, .28);
     border-radius: var(--radius);
-    font-size: 18px;
+    font-size: 17px;
     touch-action: manipulation;
     -webkit-user-select: none; user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
-  .touch-btn:active { border-color: var(--cyan); box-shadow: 0 0 18px rgba(34, 232, 255, .25); }
-  .touch-btn.small { font-size: 11px; letter-spacing: .08em; }
+  .touch-btn:active { border-color: var(--cyan); background: rgba(34, 232, 255, .22); box-shadow: 0 0 18px rgba(34, 232, 255, .3); }
+  .touch-btn.small { font-size: 10px; letter-spacing: .06em; }
+  .touch-controls .power {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 34px; padding: 4px 2px;
+    text-align: center; font-size: 9px; letter-spacing: .04em;
+    background: rgba(157, 107, 255, .11);
+    border-color: rgba(157, 107, 255, .32);
+  }
+  .touch-controls .power .key { color: var(--cyan); font-weight: 700; }
+  .touch-controls .power:disabled { opacity: .35; }
 
   footer {
     margin-top: 18px;
@@ -413,6 +446,8 @@
     letter-spacing: .18em;
   }
   footer .shield { color: var(--lime); }
+  footer a { color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(34, 232, 255, .4); overflow-wrap: anywhere; }
+  footer a:hover { color: #fff; border-bottom-color: #fff; }
 
   @media (max-width: 980px) {
     .layout { grid-template-columns: 1fr 1fr; }
@@ -428,10 +463,6 @@
     .layout { grid-template-columns: 1fr; }
     .board-wrap { max-width: 360px; }
     .side { flex-direction: column; }
-  }
-  @media (hover: none), (max-width: 760px) {
-    .touch-controls { display: flex; flex-wrap: wrap; }
-    .touch-btn { flex: 1 1 60px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .horizon-grid, .orb, .toast { animation: none !important; }
@@ -590,20 +621,29 @@
     </aside>
   </div>
 
-  <div class="touch-controls" id="touchControls" aria-label="Touch controls">
-    <button class="touch-btn" type="button" data-act="left" aria-label="Move left">◀</button>
-    <button class="touch-btn" type="button" data-act="down" aria-label="Soft drop">▼</button>
-    <button class="touch-btn" type="button" data-act="right" aria-label="Move right">▶</button>
-    <button class="touch-btn" type="button" data-act="rotate" aria-label="Rotate">↻</button>
-    <button class="touch-btn" type="button" data-act="drop" aria-label="Hard drop">⤓</button>
-    <button class="touch-btn small" type="button" data-act="hold" aria-label="Hold">HOLD</button>
-    <button class="touch-btn small" type="button" data-act="flip" aria-label="Flip gravity">FLIP</button>
-    <button class="touch-btn small" type="button" data-act="slow" aria-label="Time dilation">SLOW</button>
+  <div class="touch-controls" id="touchControls" aria-label="Translucent touch controller">
+    <div class="controller-head"><span>◈ HYPERDROP DECK</span><span class="link-state">TOUCH LINK ACTIVE</span></div>
+    <div class="touch-row">
+      <button class="touch-btn" type="button" data-act="left" aria-label="Move left">◀</button>
+      <button class="touch-btn" type="button" data-act="down" aria-label="Soft drop">▼</button>
+      <button class="touch-btn" type="button" data-act="right" aria-label="Move right">▶</button>
+      <button class="touch-btn" type="button" data-act="rotate" aria-label="Rotate">↻</button>
+      <button class="touch-btn" type="button" data-act="drop" aria-label="Hard drop">⤓</button>
+      <button class="touch-btn small" type="button" data-act="hold" aria-label="Hold">HOLD</button>
+      <button class="touch-btn small" type="button" data-act="flip" aria-label="Flip gravity">FLIP</button>
+      <button class="touch-btn small" type="button" data-act="slow" aria-label="Time dilation">SLOW</button>
+    </div>
+    <div class="touch-row" aria-label="Ability pad">
+      <button class="touch-btn power" type="button" data-power="slow" aria-label="Time dilation power"><span class="key">1</span> DILATE</button>
+      <button class="touch-btn power" type="button" data-power="swap" aria-label="Piece swap power"><span class="key">2</span> SWAP</button>
+      <button class="touch-btn power" type="button" data-power="laser" aria-label="Row laser power"><span class="key">3</span> LASER</button>
+      <button class="touch-btn power" type="button" data-power="ghost" aria-label="Ghost grid power"><span class="key">4</span> GHOST</button>
+    </div>
   </div>
 
   <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
 
-  <footer><span class="shield">◈</span> NO MUSIC &nbsp;·&nbsp; REACTIVE SFX &nbsp;·&nbsp; NO NETWORK &nbsp;·&nbsp; LOCAL RECORDS ONLY</footer>
+  <footer><span class="shield">◈</span> HYPERDROP v1.1 &nbsp;·&nbsp; NO MUSIC &nbsp;·&nbsp; REACTIVE SFX &nbsp;·&nbsp; NO NETWORK &nbsp;·&nbsp; LOCAL RECORDS ONLY<br><a href="https://github.com/chrismunnps/hyperdrop" rel="noopener noreferrer">https://github.com/chrismunnps/hyperdrop</a></footer>
 </main>
 <script>
 (function () {
@@ -741,8 +781,14 @@
   };
   var powerButtons = {};
   Array.prototype.forEach.call(document.querySelectorAll('.power[data-power]'), function (btn) {
-    powerButtons[btn.getAttribute('data-power')] = btn;
+    var kind = btn.getAttribute('data-power');
+    if (!powerButtons[kind]) powerButtons[kind] = [];
+    powerButtons[kind].push(btn);
   });
+  // The translucent deck is enabled only when the browser reports a touch-capable device.
+  var coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  var touchCapable = (navigator.maxTouchPoints || 0) > 0;
+  if (coarsePointer || touchCapable) document.documentElement.classList.add('touch-device');
   var modeButtons = [];
   Array.prototype.forEach.call(document.querySelectorAll('.mode-btn[data-mode]'), function (btn) {
     modeButtons.push(btn);
@@ -1745,9 +1791,9 @@
     el.energyMeter.setAttribute('aria-valuenow', pct);
 
     POWERS.forEach(function (kind) {
-      var btn = powerButtons[kind];
-      if (!btn) return;
-      btn.disabled = game.energy < POWER_COST[kind] || game.phase !== 'playing';
+      (powerButtons[kind] || []).forEach(function (btn) {
+        btn.disabled = game.energy < POWER_COST[kind] || game.phase !== 'playing';
+      });
     });
 
     var buffs = [];
@@ -2428,7 +2474,9 @@
     if (sfxOn) sfx.start();
   });
   POWERS.forEach(function (kind) {
-    if (powerButtons[kind]) powerButtons[kind].addEventListener('click', function () { usePower(kind); });
+    (powerButtons[kind] || []).forEach(function (btn) {
+      btn.addEventListener('click', function () { usePower(kind); });
+    });
   });
   modeButtons.forEach(function (btn) {
     btn.addEventListener('click', function () { selectMode(btn.getAttribute('data-mode')); });

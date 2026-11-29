@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Reproducible headless smoke test for Hyperdrop.
+
+Checks:
+  - inline CSP hashes are current
+  - no runtime JS errors on load
+  - footer URL and version are present
+  - touch deck visibility on desktop and emulated touch devices
+  - duplicated power buttons stay wired and synchronized
+
+Requires Chromium in PATH, or set CHROMIUM=/path/to/browser.
+"""
+from __future__ import annotations
+
+import html as html_mod
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PAGE = ROOT / "index.html"
+
+HOOK_NEEDLE = b"  game.lastTime = nowMs();\n  window.requestAnimationFrame(frame);"
+FIRST_SCRIPT = b"<script>\n(function () {"
+
+BOOTSTRAP = """<script>
+window.__hdErrors = [];
+window.addEventListener('error', function (e) { window.__hdErrors.push(e.message); });
+%s</script>
+"""
+
+TEST_SCRIPT = """<script>
+(function () {
+  var log = [];
+  var failures = 0;
+  function check(name, ok) {
+    if (!ok) failures += 1;
+    log.push(name + '=' + (ok ? 'PASS' : 'FAIL'));
+  }
+  setTimeout(function () {
+    try {
+      var t = window.__hd;
+      check('testHook', !!t);
+      if (t) {
+        var touch = !!window.__hdTouchExpect;
+        var deck = document.getElementById('touchControls');
+        var footer = document.querySelector('footer');
+        var link = footer && footer.querySelector('a');
+        check('touchClass', document.documentElement.classList.contains('touch-device') === touch);
+        check('deckDisplay', !!deck && getComputedStyle(deck).display === (touch ? 'block' : 'none'));
+        check('footerHref', !!link && link.getAttribute('href') === 'https://github.com/chrismunnps/hyperdrop');
+        check('footerRel', !!link && link.getAttribute('rel') === 'noopener noreferrer');
+        check('footerText', !!link && link.textContent.trim() === 'https://github.com/chrismunnps/hyperdrop');
+        check('footerVersion', !!footer && /\\bv\\d+\\.\\d+(?:\\.\\d+)?\\b/.test(footer.textContent));
+
+        document.getElementById('primaryBtn').click();
+        t.game.energy = 100;
+        t.updateHUD();
+        check('started', t.game.phase === 'playing');
+
+        var deckPowers = Array.prototype.slice.call(deck.querySelectorAll('[data-power]'));
+        var sidePowers = Array.prototype.slice.call(document.querySelectorAll('.side .power[data-power]'));
+        check('powerCounts', deckPowers.length === 4 && sidePowers.length === 4);
+
+        var all = deckPowers.concat(sidePowers);
+        var enabled = all.length === 8;
+        all.forEach(function (btn) { if (btn.disabled) enabled = false; });
+        check('powersEnabled', enabled);
+
+        var sideLaser = sidePowers.filter(function (btn) {
+          return btn.getAttribute('data-power') === 'laser';
+        })[0];
+        var target = touch ? deck.querySelector('[data-power="laser"]') : sideLaser;
+        check('targetExists', !!target);
+        if (target) {
+          target.click();
+          check('powerActivates', t.game.energy === 100 - t.POWER_COST.laser);
+          t.updateHUD();
+          var sidebarLaser = sideLaser;
+          check('hudSync', !!sidebarLaser && sidebarLaser.disabled === (t.game.energy < t.POWER_COST.laser));
+        }
+      }
+    } catch (err) {
+      failures += 1;
+      log.push('ERROR:' + (err && err.message ? err.message : String(err)));
+    }
+    log.push('runtimeErrors=' + window.__hdErrors.length);
+    window.__hdErrors.forEach(function (msg) { log.push('ERROR:' + msg); });
+    var out = document.createElement('div');
+    out.id = 'HD_SMOKE_RESULT';
+    out.textContent = log.join('|') + '|failures=' + failures;
+    document.body.appendChild(out);
+  }, 150);
+})();
+</script>
+"""
+
+
+def fail(message: str) -> None:
+    raise SystemExit("smoke: " + message)
+
+
+def find_browser() -> str:
+    candidates = [
+        os.environ.get("CHROMIUM"),
+        shutil.which("chromium"),
+        shutil.which("chromium-browser"),
+        shutil.which("google-chrome"),
+        shutil.which("google-chrome-stable"),
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file():
+            return candidate
+    fail("Chromium not found; install it or set CHROMIUM=/path/to/browser")
+
+
+def verify_csp() -> None:
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "bin" / "update-csp"), "--check"],
+        capture_output=True,
+        text=True,
+    )
+    print((result.stdout or result.stderr).strip())
+    if result.returncode != 0:
+        fail("CSP verification failed")
+
+
+def build_variant(source: bytes, touch: bool) -> bytes:
+    if source.count(FIRST_SCRIPT) != 1:
+        fail("could not find the game's first <script> tag")
+    if source.count(HOOK_NEEDLE) != 1:
+        fail("could not find the game loop hook point")
+
+    boot = "window.__hdTouchExpect = %s;\n" % ("true" if touch else "false")
+    if touch:
+        boot += (
+            'Object.defineProperty(navigator, "maxTouchPoints", '
+            "{ get: function () { return 5; } });\n"
+        )
+    bootstrap = (BOOTSTRAP % boot).encode()
+
+    # The temporary copy drops CSP so the test harness can inject scripts.
+    # The real page's CSP is verified separately by verify_csp().
+    variant = re.sub(
+        rb'<meta http-equiv="Content-Security-Policy"[^>]*>', b"", source, count=1
+    )
+    variant = variant.replace(FIRST_SCRIPT, bootstrap + FIRST_SCRIPT, 1)
+    hook = (
+        b"  window.__hd = { game: game, updateHUD: updateHUD, "
+        b"POWERS: POWERS, POWER_COST: POWER_COST };\n"
+    )
+    variant = variant.replace(HOOK_NEEDLE, hook + HOOK_NEEDLE, 1)
+    variant = variant.replace(b"</body>", TEST_SCRIPT.encode() + b"</body>", 1)
+    return variant
+
+
+def run_variant(browser: str, tmp: Path, source: bytes, touch: bool) -> None:
+    name = "touch" if touch else "desktop"
+    page = tmp / f"hyperdrop-{name}.html"
+    page.write_bytes(build_variant(source, touch))
+
+    result = subprocess.run(
+        [
+            browser,
+            "--headless",
+            "--no-sandbox",
+            "--disable-gpu",
+            "--disable-dev-shm-usage",
+            "--virtual-time-budget=3000",
+            "--dump-dom",
+            page.as_uri(),
+        ],
+        capture_output=True,
+        timeout=45,
+    )
+    dom = html_mod.unescape(result.stdout.decode("utf-8", "replace"))
+    match = re.search(r'<div id="HD_SMOKE_RESULT">(.*?)</div>', dom, re.S)
+    if not match:
+        stderr = result.stderr.decode("utf-8", "replace").strip()[-800:]
+        fail(f"{name}: no test result in DOM; browser stderr: {stderr or '(empty)'}")
+
+    summary = match.group(1)
+    ok = (
+        "failures=0" in summary
+        and "runtimeErrors=0" in summary
+        and "FAIL" not in summary
+        and "ERROR" not in summary
+    )
+    print(f"{name}: {summary}")
+    if not ok:
+        fail(f"{name}: smoke checks failed")
+
+
+def main() -> None:
+    source = PAGE.read_bytes()
+    browser = find_browser()
+    verify_csp()
+    with tempfile.TemporaryDirectory(prefix="hyperdrop-smoke-") as directory:
+        tmp = Path(directory)
+        run_variant(browser, tmp, source, touch=False)
+        run_variant(browser, tmp, source, touch=True)
+    print("smoke: all checks passed")
+
+
+if __name__ == "__main__":
+    main()

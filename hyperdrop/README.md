@@ -99,8 +99,13 @@ it is live. Audio never loads a file or network resource.
 | `P` / `Esc` | Pause |
 | `R` | Restart |
 
-Touch controls appear on touch devices and narrow screens. The game
-auto-pauses when the window loses focus or the tab is hidden.
+On phones and tablets, a translucent floating **touch deck** appears at the
+bottom of the screen with movement, rotation, gravity, hold and ability buttons;
+it stays hidden on non-touch devices. The game auto-pauses when the window
+loses focus or the tab is hidden.
+
+Project source: <https://github.com/chrismunnps/hyperdrop> (also linked in the
+in-app footer).
 
 ## Install
 
@@ -120,6 +125,21 @@ first-run, translate, and default-browser prompts disabled.
 - Animations respect `prefers-reduced-motion`; particle count and FPS stepping
   are bounded.
 
-> If you edit `index.html`, regenerate the two SHA-256 hashes in the
-> `<meta http-equiv="Content-Security-Policy">` tag from the exact inline
-> `<style>` and `<script>` bytes, or the page will refuse to run them.
+## Maintenance
+
+After editing the inline `<style>` or `<script>`, regenerate the two CSP hashes;
+otherwise the page will refuse to run them:
+
+```sh
+bin/update-csp          # rewrite the hashes in index.html
+bin/update-csp --check  # verify without editing
+bin/smoke               # headless desktop + touch verification
+```
+
+`bin/smoke` needs Chromium in `PATH`, or set `CHROMIUM=/path/to/browser`. It
+checks CSP freshness, runtime errors, footer metadata, touch-deck visibility,
+and power-button wiring. See `CHANGELOG.md` for release history.
+
+## License
+
+MIT — see `LICENSE`.
