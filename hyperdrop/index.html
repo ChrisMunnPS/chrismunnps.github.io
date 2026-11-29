@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-asE+2ZcJ5NOwip1o/YJ8DKdTTPUhZ47WW0gDk50HiDc='; style-src 'sha256-8kp/rNxplf636aL2W8U/u2izxgJYE58zilKhH8Vmh0o='; img-src 'none'; media-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nsI8CUsFZAsZh01Nsw4Epd2ubQiC2TBPGcoOw0OQ7AA='; style-src 'sha256-5YIhue6gqWhSRUuCiFcSOTUlOGVK8SoQX/QlG4m5m58='; img-src 'none'; media-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Hyperdrop — a futuristic gravity-bending block game. No music, no network, no tracking.">
@@ -25,6 +25,10 @@
 
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
 
   html, body { margin: 0; min-height: 100%; }
 
@@ -117,7 +121,7 @@
     letter-spacing: .34em;
     text-transform: uppercase;
   }
-  .header-actions { display: flex; gap: 8px; }
+  .header-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
   .icon-btn {
     min-width: 40px; height: 36px;
     padding: 0 10px;
@@ -429,6 +433,7 @@
   .touch-btn:active { border-color: var(--cyan); background: rgba(34, 232, 255, .22); box-shadow: 0 0 18px rgba(34, 232, 255, .3); }
   .touch-btn.small { font-size: 10px; letter-spacing: .06em; }
   .touch-controls .power {
+    position: relative;
     display: flex; align-items: center; justify-content: center; gap: 4px;
     min-height: 34px; padding: 4px 2px;
     text-align: center; font-size: 9px; letter-spacing: .04em;
@@ -436,6 +441,12 @@
     border-color: rgba(157, 107, 255, .32);
   }
   .touch-controls .power .key { color: var(--cyan); font-weight: 700; }
+  .touch-controls .power .cost { color: var(--lime); font-weight: 700; }
+  .touch-controls .power:not(.affordable) .cost { color: var(--muted); }
+  .touch-controls .power .timer {
+    position: absolute; top: 1px; right: 3px;
+    color: var(--amber); font-size: 7px; font-weight: 700;
+  }
   .touch-controls .power:disabled { opacity: .35; }
 
   footer {
@@ -448,6 +459,58 @@
   footer .shield { color: var(--lime); }
   footer a { color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(34, 232, 255, .4); overflow-wrap: anywhere; }
   footer a:hover { color: #fff; border-bottom-color: #fff; }
+
+  /* ---- Seed input, run summary and high-contrast theme ---- */
+  .danger-btn { color: var(--danger) !important; border-color: rgba(255, 84, 112, .45) !important; }
+  .seed-row { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+  .seed-label { color: var(--muted); font-size: 9px; letter-spacing: .14em; }
+  .seed-input {
+    flex: 1; min-width: 0; height: 28px;
+    padding: 4px 8px;
+    color: var(--text);
+    background: rgba(2, 4, 14, .85);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  }
+  .seed-btn { min-width: 64px; height: 28px; padding: 0 8px; font-size: 9px; }
+  .overlay-summary {
+    margin-top: 10px; padding: 8px;
+    border: 1px solid var(--line);
+    background: rgba(2, 4, 14, .65);
+  }
+  .summary-row {
+    display: flex; justify-content: space-between; gap: 12px;
+    font-size: 9px; letter-spacing: .08em; line-height: 1.6;
+  }
+  .summary-row span:first-child { color: var(--muted); }
+  .summary-row span:last-child { color: var(--text); text-align: right; }
+
+  html.hc {
+    --bg: #000; --panel: #000; --line: #fff; --text: #fff; --muted: #d7e3ff;
+    --cyan: #7ff6ff; --pink: #ff8fc8; --purple: #c4a6ff;
+    --lime: #c8ff8f; --amber: #ffe08a; --danger: #ff9bae;
+  }
+  html.hc .ambient, html.hc .horizon-grid, html.hc .orb, html.hc .scanlines { display: none; }
+  html.hc .brand h1 {
+    background: none; color: var(--text);
+    -webkit-text-fill-color: currentColor; filter: none;
+  }
+  html.hc .panel, html.hc .board-wrap, html.hc .overlay-card, html.hc .icon-btn,
+  html.hc .touch-controls, html.hc .touch-btn, html.hc .power, html.hc .meter,
+  html.hc .status-chip, html.hc .toast, html.hc .mode-btn, html.hc .ghost-btn,
+  html.hc .primary-btn, html.hc .preview-frame, html.hc .overlay-summary {
+    background: #000; box-shadow: none;
+  }
+  html.hc .panel, html.hc .board-wrap, html.hc .icon-btn, html.hc .touch-controls,
+  html.hc .touch-btn, html.hc .power, html.hc .status-chip, html.hc .seed-input,
+  html.hc .overlay-summary { border-color: #fff; }
+  html.hc .touch-controls { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html.hc .meter-fill { background: var(--cyan); box-shadow: none; }
+  html.hc .power:disabled, html.hc .touch-controls .power:disabled { opacity: .7; }
+  html.hc .panel h2::after { background: #fff; }
+  html.hc .score-list li { border-bottom-color: rgba(255, 255, 255, .4); }
+  html.hc footer, html.hc footer a { color: #fff; }
 
   @media (max-width: 980px) {
     .layout { grid-template-columns: 1fr 1fr; }
@@ -463,6 +526,20 @@
     .layout { grid-template-columns: 1fr; }
     .board-wrap { max-width: 360px; }
     .side { flex-direction: column; }
+  }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .touch-controls {
+      width: min(920px, calc(100vw - 16px));
+      bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+      padding: 6px 8px;
+    }
+    .controller-head { display: none; }
+    .touch-row { gap: 5px; }
+    .touch-row + .touch-row { margin-top: 5px; }
+    .touch-btn { min-height: 34px; font-size: 14px; }
+    .touch-btn.small { font-size: 9px; }
+    .touch-controls .power { min-height: 26px; font-size: 8px; }
+    .touch-device .shell { padding-bottom: 100px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .horizon-grid, .orb, .toast { animation: none !important; }
@@ -486,7 +563,9 @@
     </div>
     <div class="header-actions">
       <button class="icon-btn" id="sfxBtn" type="button" aria-pressed="true" aria-label="Toggle reactive sound effects">SFX ON</button>
+      <button class="icon-btn" id="hcBtn" type="button" aria-pressed="false" aria-label="Toggle high contrast">HC OFF</button>
       <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause or resume game">PAUSE</button>
+      <button class="icon-btn danger-btn" id="clearBtn" type="button" aria-label="Clear local records and settings">CLEAR</button>
     </div>
   </header>
 
@@ -505,11 +584,11 @@
 
       <section class="panel">
         <h2>Next Vector</h2>
-        <div class="preview-frame"><canvas class="preview next" id="nextCanvas" aria-label="Next three pieces"></canvas></div>
+        <div class="preview-frame"><canvas class="preview next" id="nextCanvas" role="img" aria-label="Next three pieces">Next three pieces</canvas></div>
       </section>
       <section class="panel">
         <h2>Hold Buffer</h2>
-        <div class="preview-frame"><canvas class="preview" id="holdCanvas" aria-label="Held piece"></canvas></div>
+        <div class="preview-frame"><canvas class="preview" id="holdCanvas" role="img" aria-label="Held piece">Held piece</canvas></div>
       </section>
 
       <section class="panel">
@@ -531,6 +610,7 @@
         <h2>Hall of Fame</h2>
         <ol class="score-list" id="scoreList"></ol>
         <p class="score-empty" id="scoreEmpty">No records yet. Be the first.</p>
+        <p class="hint">Mode-specific local records.</p>
       </section>
 
       <section class="panel">
@@ -554,7 +634,7 @@
 
     <div class="center-column">
       <section class="board-wrap" id="boardWrap" aria-label="Game board">
-        <canvas id="board"></canvas>
+        <canvas id="board" role="img" aria-label="Hyperdrop game board">Hyperdrop game board</canvas>
         <div class="scanlines" aria-hidden="true"></div>
         <div class="board-frame" aria-hidden="true"></div>
         <span class="board-tag" aria-hidden="true">GRID // 10 × 18</span>
@@ -570,6 +650,12 @@
               <button class="mode-btn" type="button" data-mode="sabotage">SABOTAGE</button>
               <button class="mode-btn" type="button" data-mode="boss">BOSS RUSH</button>
             </div>
+            <div class="seed-row">
+              <label class="seed-label" for="seedInput">RUN SEED</label>
+              <input class="seed-input" id="seedInput" type="text" maxlength="18" autocomplete="off" spellcheck="false" placeholder="RANDOM">
+              <button class="ghost-btn seed-btn" id="dailyBtn" type="button">DAILY</button>
+            </div>
+            <div class="overlay-summary" id="overlaySummary" hidden></div>
             <div class="overlay-score" id="overlayScore" hidden><strong id="overlayScoreValue">0</strong><span id="overlayScoreCaption">FINAL SCORE</span></div>
             <div class="overlay-actions">
               <button class="primary-btn" id="primaryBtn" type="button">INITIALIZE</button>
@@ -599,6 +685,7 @@
         </div>
         <span class="combo" id="comboBadge" hidden>COMBO ×1</span>
         <div class="system-line"><span>MODE</span><strong id="modeValue">CLASSIC</strong></div>
+        <div class="system-line"><span>SEED</span><strong id="seedValue">RANDOM</strong></div>
         <div class="system-line danger" id="bossRow" hidden><span>BOSS</span><strong id="bossHp">100%</strong></div>
         <div class="system-line shield" id="shieldRow" hidden><span>SHIELD</span><strong id="shieldValue">0%</strong></div>
       </section>
@@ -634,16 +721,17 @@
       <button class="touch-btn small" type="button" data-act="slow" aria-label="Time dilation">SLOW</button>
     </div>
     <div class="touch-row" aria-label="Ability pad">
-      <button class="touch-btn power" type="button" data-power="slow" aria-label="Time dilation power"><span class="key">1</span> DILATE</button>
-      <button class="touch-btn power" type="button" data-power="swap" aria-label="Piece swap power"><span class="key">2</span> SWAP</button>
-      <button class="touch-btn power" type="button" data-power="laser" aria-label="Row laser power"><span class="key">3</span> LASER</button>
-      <button class="touch-btn power" type="button" data-power="ghost" aria-label="Ghost grid power"><span class="key">4</span> GHOST</button>
+      <button class="touch-btn power" type="button" data-power="slow" aria-label="Time dilation power"><span class="key">1</span><span class="label">DILATE</span><span class="cost">25</span><span class="timer"></span></button>
+      <button class="touch-btn power" type="button" data-power="swap" aria-label="Piece swap power"><span class="key">2</span><span class="label">SWAP</span><span class="cost">20</span><span class="timer"></span></button>
+      <button class="touch-btn power" type="button" data-power="laser" aria-label="Row laser power"><span class="key">3</span><span class="label">LASER</span><span class="cost">35</span><span class="timer"></span></button>
+      <button class="touch-btn power" type="button" data-power="ghost" aria-label="Ghost grid power"><span class="key">4</span><span class="label">GHOST</span><span class="cost">15</span><span class="timer"></span></button>
     </div>
   </div>
 
+  <div class="sr-only" id="srStatus" role="status" aria-live="polite" aria-atomic="true"></div>
   <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
 
-  <footer><span class="shield">◈</span> HYPERDROP v1.1 &nbsp;·&nbsp; NO MUSIC &nbsp;·&nbsp; REACTIVE SFX &nbsp;·&nbsp; NO NETWORK &nbsp;·&nbsp; LOCAL RECORDS ONLY<br><a href="https://github.com/chrismunnps/hyperdrop" rel="noopener noreferrer">https://github.com/chrismunnps/hyperdrop</a></footer>
+  <footer><span class="shield">◈</span> HYPERDROP v1.2 &nbsp;·&nbsp; NO MUSIC &nbsp;·&nbsp; REACTIVE SFX &nbsp;·&nbsp; NO NETWORK &nbsp;·&nbsp; LOCAL RECORDS ONLY<br><a href="https://github.com/chrismunnps/hyperdrop" rel="noopener noreferrer">https://github.com/chrismunnps/hyperdrop</a></footer>
 </main>
 <script>
 (function () {
@@ -658,6 +746,7 @@
   var SCORE_KEY = 'neonstack.scores.v1';
   var ACH_KEY = 'neonstack.achievements.v1';
   var MODE_KEY = 'hyperdrop.mode.v1';
+  var SETTINGS_KEY = 'hyperdrop.settings.v1';
 
   var POWERS = Object.freeze(['slow', 'swap', 'laser', 'ghost']);
   var POWER_COST = Object.freeze({ slow: 25, swap: 20, laser: 35, ghost: 15 });
@@ -758,9 +847,11 @@
     overlayTitle: byId('overlayTitle'), overlayText: byId('overlayText'),
     overlayModes: byId('overlayModes'),
     overlayScore: byId('overlayScore'), overlayScoreValue: byId('overlayScoreValue'),
-    overlayScoreCaption: byId('overlayScoreCaption'),
+    overlayScoreCaption: byId('overlayScoreCaption'), overlaySummary: byId('overlaySummary'),
+    seedInput: byId('seedInput'), dailyBtn: byId('dailyBtn'), seedValue: byId('seedValue'),
     primaryBtn: byId('primaryBtn'), secondaryBtn: byId('secondaryBtn'),
     pauseBtn: byId('pauseBtn'), sfxBtn: byId('sfxBtn'),
+    hcBtn: byId('hcBtn'), clearBtn: byId('clearBtn'), srStatus: byId('srStatus'),
     scoreValue: byId('scoreValue'), levelValue: byId('levelValue'),
     linesValue: byId('linesValue'), comboValue: byId('comboValue'),
     waveValue: byId('waveValue'), comboBadge: byId('comboBadge'),
@@ -803,6 +894,9 @@
   function safeSet(key, value) {
     try { window.localStorage.setItem(key, value); } catch (err) { /* private mode: ignore */ }
   }
+  function safeRemove(key) {
+    try { window.localStorage.removeItem(key); } catch (err) { /* private mode: ignore */ }
+  }
   function sanitizeName(value) {
     var name = String(value == null ? '' : value).replace(/[^A-Za-z0-9 _.-]/g, '').trim().slice(0, 12).toUpperCase();
     return name || 'PILOT';
@@ -818,25 +912,67 @@
       return value;
     });
   }
+  var settings = { sfx: true, highContrast: false, haptics: true };
+  function loadSettings() {
+    var raw = safeGet(SETTINGS_KEY);
+    if (!raw) return;
+    try {
+      var parsed = parseSafe(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+      settings.sfx = parsed.sfx !== false;
+      settings.highContrast = parsed.highContrast === true;
+      settings.haptics = parsed.haptics !== false;
+    } catch (err) { /* corrupted storage: keep defaults */ }
+  }
+  function saveSettings() {
+    safeSet(SETTINGS_KEY, JSON.stringify({
+      sfx: settings.sfx === true,
+      highContrast: settings.highContrast === true,
+      haptics: settings.haptics !== false
+    }));
+  }
+  function applySettings() {
+    sfxOn = settings.sfx === true;
+    el.sfxBtn.textContent = sfxOn ? 'SFX ON' : 'SFX OFF';
+    el.sfxBtn.setAttribute('aria-pressed', sfxOn ? 'true' : 'false');
+    el.hcBtn.textContent = settings.highContrast ? 'HC ON' : 'HC OFF';
+    el.hcBtn.setAttribute('aria-pressed', settings.highContrast ? 'true' : 'false');
+    document.documentElement.classList.toggle('hc', settings.highContrast === true);
+  }
+
+  function normalizeScores(list) {
+    var byMode = Object.create(null);
+    Object.keys(MODE_INFO).forEach(function (mode) { byMode[mode] = []; });
+    list.forEach(function (item) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return;
+      var mode = Object.prototype.hasOwnProperty.call(MODE_INFO, item.mode) ? item.mode : 'classic';
+      byMode[mode].push(item);
+    });
+    var out = [];
+    Object.keys(byMode).forEach(function (mode) {
+      byMode[mode].sort(function (a, b) { return b.score - a.score; })
+        .slice(0, 5).forEach(function (item) { out.push(item); });
+    });
+    return out.sort(function (a, b) { return b.score - a.score; });
+  }
   function loadScores() {
     var raw = safeGet(SCORE_KEY);
     if (!raw) return [];
     try {
       var parsed = parseSafe(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed.slice(0, 20).filter(function (item) {
-        return item && typeof item === 'object' && !Array.isArray(item);
-      }).map(function (item) {
+      return normalizeScores(parsed.slice(0, 200).map(function (item) {
         return {
-          name: sanitizeName(item.name),
-          score: clampInt(item.score, 0, 1000000000),
-          lines: clampInt(item.lines, 0, 999999),
-          date: typeof item.date === 'string' ? item.date.slice(0, 10) : ''
+          name: sanitizeName(item && item.name),
+          score: clampInt(item && item.score, 0, 1000000000),
+          lines: clampInt(item && item.lines, 0, 999999),
+          date: item && typeof item.date === 'string' ? item.date.slice(0, 10) : '',
+          mode: item && Object.prototype.hasOwnProperty.call(MODE_INFO, item.mode) ? item.mode : 'classic'
         };
-      }).sort(function (a, b) { return b.score - a.score; }).slice(0, 5);
+      }));
     } catch (err) { return []; }
   }
-  function saveScores(list) { safeSet(SCORE_KEY, JSON.stringify(list.slice(0, 5))); }
+  function saveScores(list) { safeSet(SCORE_KEY, JSON.stringify(normalizeScores(list))); }
   function loadAchievements() {
     var raw = safeGet(ACH_KEY), out = Object.create(null);
     if (!raw) return out;
@@ -850,6 +986,19 @@
     return out;
   }
   function saveAchievements() { safeSet(ACH_KEY, JSON.stringify(Object.keys(game.achievements))); }
+  function clearLocalData() {
+    [SCORE_KEY, ACH_KEY, MODE_KEY, SETTINGS_KEY].forEach(safeRemove);
+    game.scores = [];
+    game.achievements = Object.create(null);
+    game.achievementSnapshot = Object.create(null);
+    settings = { sfx: true, highContrast: false, haptics: true };
+    applySettings();
+    renderScores();
+    renderAchievements();
+    el.overlaySummary.hidden = true;
+    updateHUD();
+    say('Local records and settings cleared');
+  }
 
   function renderAchievements() {
     while (el.badgeGrid.firstChild) el.badgeGrid.removeChild(el.badgeGrid.firstChild);
@@ -899,6 +1048,7 @@
     renderAchievements();
     showToast(id);
     sfx.achievement();
+    haptic([20, 30, 20]);
   }
   function evaluateAchievements() {
     var s = game.stats;
@@ -1009,6 +1159,10 @@
       pulseHud('pink');
     }
   };
+  function haptic(pattern) {
+    if (!settings.haptics || typeof navigator.vibrate !== 'function') return;
+    try { navigator.vibrate(pattern); } catch (err) { /* haptics are optional */ }
+  }
 
   /* ===========================================================
      State
@@ -1029,22 +1183,61 @@
     settleSpawnAfter: false, settleSteps: 0,
     particles: [], shake: 0, flash: 0,
     history: null, nextSpecialAt: 6, lastTime: 0,
+    seedLabel: 'RANDOM', rngState: 0, runStartedAt: 0, hudTickAt: 0,
+    achievementSnapshot: Object.create(null),
     stats: {
       maxCombo: 0, tetrisCount: 0, cascadeClears: 0,
       powersUsed: Object.create(null),
       empClears: 0, magnetLocks: 0, armorBreaks: 0, coreBlasts: 0,
-      flips: 0, tilts: 0, bossDefeats: 0
+      flips: 0, tilts: 0, bossDefeats: 0, piecesLocked: 0,
+      lowGClears: 0, softDrops: 0, hardDrops: 0, junkLines: 0, laserRows: 0
     },
     achievements: {}, scores: []
   };
   var input = { left: false, right: false, down: false, dasDir: 0, dasTimer: 0, arrTimer: 0 };
 
   function nowMs() { return performance.now(); }
-  function say(text) { el.systemMessage.textContent = text; }
+  function secondsLeft(deadline) { return Math.max(0, Math.ceil((deadline - nowMs()) / 1000)); }
+  function say(text) {
+    el.systemMessage.textContent = text;
+    el.srStatus.textContent = text;
+  }
   function scoreMultiplier() {
     return game.slowUntil > nowMs() ? 1.5 : 1;
   }
   function award(points) { game.score += Math.round(points * scoreMultiplier()); }
+
+  /* Seeded PRNG. Cosmetic particles stay Math.random so they cannot desync play. */
+  function pad2(value) { return String(value).padStart(2, '0'); }
+  function cleanSeed(value) {
+    return String(value == null ? '' : value).toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 18);
+  }
+  function dailySeedLabel() {
+    var d = new Date();
+    return 'D-' + d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate());
+  }
+  function randomSeedLabel() {
+    var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var label = '';
+    for (var i = 0; i < 6; i += 1) label += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+    return 'R-' + label;
+  }
+  function seedHash(text) {
+    var source = cleanSeed(text) || 'RANDOM';
+    var h = 2166136261;
+    for (var i = 0; i < source.length; i += 1) {
+      h ^= source.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function nextRandom() {
+    game.rngState = (game.rngState + 0x6D2B79F5) >>> 0;
+    var t = game.rngState;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
 
   function emptyBoard() {
     var b = [], y, x;
@@ -1102,7 +1295,7 @@
   function refillBag() {
     var bag = TYPES.slice(), i, j, tmp;
     for (i = bag.length - 1; i > 0; i--) {
-      j = Math.floor(Math.random() * (i + 1));
+      j = Math.floor(nextRandom() * (i + 1));
       tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp;
     }
     game.bag = game.bag.concat(bag);
@@ -1125,7 +1318,7 @@
     return { type: type, matrix: m, rot: 0, x: Math.floor((COLS - width) / 2), y: y };
   }
   function pickSpecial() {
-    var r = Math.random();
+    var r = nextRandom();
     if (r < 0.28) return 'emp';
     if (r < 0.53) return 'magnet';
     if (r < 0.78) return 'core';
@@ -1139,7 +1332,7 @@
       }
     }
     if (!cells.length) return;
-    var cell = cells[Math.floor(Math.random() * cells.length)];
+    var cell = cells[Math.floor(nextRandom() * cells.length)];
     cell.special = special;
     cell.hp = special === 'armor' ? 2 : 1;
     cell.timer = special === 'core' ? 3 : 0;
@@ -1309,6 +1502,7 @@
       dropped += 1;
     }
     if (dropped > 0) award(dropped * 2);
+    game.stats.hardDrops = (game.stats.hardDrops || 0) + 1;
     game.shake = Math.max(game.shake, 3);
     sfx.drop();
     lockPiece();
@@ -1316,11 +1510,12 @@
 
   function addJunkLine(reason) {
     if (game.board[0].some(function (c) { return c !== null; })) { gameOver(); return; }
+    game.stats.junkLines = (game.stats.junkLines || 0) + 1;
     game.board.shift();
-    var holes = 1 + Math.floor(Math.random() * 2);
+    var holes = 1 + Math.floor(nextRandom() * 2);
     var picked = [], guard = 0;
     while (picked.length < holes && guard++ < 20) {
-      var c = Math.floor(Math.random() * COLS);
+      var c = Math.floor(nextRandom() * COLS);
       if (picked.indexOf(c) === -1) picked.push(c);
     }
     var row = [];
@@ -1691,8 +1886,9 @@
     var cost = POWER_COST[kind];
     if (game.energy < cost) return;
     game.energy -= cost;
-    game.stats.powersUsed[kind] = true;
+    game.stats.powersUsed[kind] = (game.stats.powersUsed[kind] || 0) + 1;
     game.flash = Math.max(game.flash, 0.3);
+    haptic([15, 20, 15]);
 
     if (kind === 'slow') {
       game.slowUntil = nowMs() + 9000;
@@ -1723,6 +1919,7 @@
         }
       }
       if (cleared > 0) {
+        game.stats.laserRows = (game.stats.laserRows || 0) + cleared;
         award(cleared * 45 * game.level);
         startSettling(false);
       }
@@ -1776,6 +1973,35 @@
   /* ===========================================================
      HUD, overlays, game lifecycle
      =========================================================== */
+  function updateBuffChip() {
+    var buffs = [];
+    if (game.phase === 'playing') {
+      var slow = secondsLeft(game.slowUntil);
+      var ghost = secondsLeft(game.ghostUntil);
+      var wide = secondsLeft(game.widenUntil);
+      if (slow) buffs.push('DILATION ×1.5 · ' + slow + 's');
+      if (ghost) buffs.push('GHOST GRID · ' + ghost + 's');
+      if (wide) buffs.push('WIDE WELL · ' + wide + 's');
+      if (game.lowG) buffs.push('LOW-G');
+    }
+    el.statusChip.hidden = buffs.length === 0;
+    if (buffs.length) el.statusChip.textContent = buffs.join(' + ') + ' ACTIVE';
+
+    POWERS.forEach(function (kind) {
+      var cost = POWER_COST[kind];
+      var timer = kind === 'slow' ? secondsLeft(game.slowUntil)
+        : kind === 'ghost' ? secondsLeft(game.ghostUntil) : 0;
+      (powerButtons[kind] || []).forEach(function (btn) {
+        var affordable = game.energy >= cost && game.phase === 'playing';
+        btn.disabled = !affordable;
+        btn.classList.toggle('affordable', affordable);
+        var count = btn.querySelector('.count');
+        if (count) count.textContent = timer ? timer + 's' : String(cost);
+        var stamp = btn.querySelector('.timer');
+        if (stamp) stamp.textContent = timer ? timer + 's' : '';
+      });
+    });
+  }
   function updateHUD() {
     el.scoreValue.textContent = String(game.score);
     el.levelValue.textContent = String(game.level);
@@ -1784,24 +2010,14 @@
     el.waveValue.textContent = String(game.wave);
     el.comboBadge.textContent = 'COMBO ×' + (game.combo + 1);
     el.comboBadge.hidden = game.combo < 1;
+    el.seedValue.textContent = game.seedLabel;
 
     var pct = String(Math.round(game.energy));
     el.energyFill.style.width = pct + '%';
     el.energyText.textContent = pct + ' / 100';
     el.energyMeter.setAttribute('aria-valuenow', pct);
 
-    POWERS.forEach(function (kind) {
-      (powerButtons[kind] || []).forEach(function (btn) {
-        btn.disabled = game.energy < POWER_COST[kind] || game.phase !== 'playing';
-      });
-    });
-
-    var buffs = [];
-    if (game.slowUntil > nowMs() && game.phase === 'playing') buffs.push('DILATION ×1.5');
-    if (game.ghostUntil > nowMs() && game.phase === 'playing') buffs.push('GHOST GRID');
-    if (game.lowG && game.phase === 'playing') buffs.push('LOW-G');
-    el.statusChip.hidden = buffs.length === 0;
-    if (buffs.length) el.statusChip.textContent = buffs.join(' + ') + ' ACTIVE';
+    updateBuffChip();
 
     el.pauseBtn.textContent = game.phase === 'paused' ? 'RESUME' : 'PAUSE';
     el.modeValue.textContent = MODE_INFO[game.mode].name;
@@ -1828,8 +2044,9 @@
   }
   function renderScores() {
     while (el.scoreList.firstChild) el.scoreList.removeChild(el.scoreList.firstChild);
-    el.scoreEmpty.hidden = game.scores.length > 0;
-    game.scores.forEach(function (entry, index) {
+    var visible = scoresForMode(game.mode).slice(0, 5);
+    el.scoreEmpty.hidden = visible.length > 0;
+    visible.forEach(function (entry, index) {
       var li = document.createElement('li');
       var rank = document.createElement('span');
       var who = document.createElement('span');
@@ -1841,6 +2058,50 @@
       li.appendChild(rank); li.appendChild(who); li.appendChild(pts);
       el.scoreList.appendChild(li);
     });
+  }
+  function renderSummary(recorded) {
+    var s = game.stats;
+    var spent = Math.max(0, Math.floor((nowMs() - game.runStartedAt) / 1000));
+    var duration = pad2(Math.floor(spent / 60)) + ':' + pad2(spent % 60);
+    var powerLabels = { slow: 'DILATE', swap: 'SWAP', laser: 'LASER', ghost: 'GHOST' };
+    var powers = POWERS.filter(function (kind) { return (s.powersUsed[kind] || 0) > 0; }).map(function (kind) {
+      return powerLabels[kind] + '×' + s.powersUsed[kind];
+    });
+    var specials = [];
+    if (s.empClears) specials.push('EMP×' + s.empClears);
+    if (s.magnetLocks) specials.push('MAGNET×' + s.magnetLocks);
+    if (s.coreBlasts) specials.push('CORE×' + s.coreBlasts);
+    if (s.armorBreaks) specials.push('ARMOR×' + s.armorBreaks);
+    if (s.laserRows) specials.push('LASER CELLS×' + s.laserRows);
+    var newBadges = Object.keys(game.achievements).filter(function (id) {
+      return game.achievementSnapshot[id] !== true;
+    }).map(function (id) { return ACH_BY_ID[id] ? ACH_BY_ID[id].name : id; });
+
+    while (el.overlaySummary.firstChild) el.overlaySummary.removeChild(el.overlaySummary.firstChild);
+    function row(label, value) {
+      var line = document.createElement('div');
+      var left = document.createElement('span');
+      var right = document.createElement('span');
+      line.className = 'summary-row';
+      left.textContent = label;
+      right.textContent = String(value);
+      line.appendChild(left);
+      line.appendChild(right);
+      el.overlaySummary.appendChild(line);
+    }
+    row('MODE', MODE_INFO[game.mode].name);
+    row('SEED', game.seedLabel);
+    row('DURATION', duration);
+    row('SCORE', game.score.toLocaleString('en-US'));
+    row('LINES / LEVEL', game.lines + ' / ' + game.level);
+    row('BEST COMBO', '×' + (s.maxCombo + 1));
+    row('PIECES / DROPS', (s.piecesLocked || 0) + ' / ' + ((s.hardDrops || 0) + (s.softDrops || 0)));
+    row('GRAVITY', 'FLIPS ' + (s.flips || 0) + ' · TILTS ' + (s.tilts || 0) + ' · LOW-G ' + (s.lowGClears || 0));
+    row('SPECIALS', specials.length ? specials.join(' · ') : 'NONE');
+    row('POWERS', powers.length ? powers.join(' · ') : 'NONE');
+    row('RECORD', recorded ? 'ARCHIVED LOCALLY' : 'NOT RANKED');
+    if (newBadges.length) row('NEW BADGES', newBadges.join(' · '));
+    el.overlaySummary.hidden = false;
   }
   function showOverlay(kicker, title, text, score, primary, secondary) {
     el.overlayKicker.textContent = kicker;
@@ -1854,6 +2115,8 @@
     el.primaryBtn.textContent = primary;
     el.secondaryBtn.hidden = !secondary;
     if (secondary) el.secondaryBtn.textContent = secondary;
+    el.overlaySummary.hidden = true;
+    while (el.overlaySummary.firstChild) el.overlaySummary.removeChild(el.overlaySummary.firstChild);
     el.overlay.hidden = false;
   }
   function hideOverlay() { el.overlay.hidden = true; }
@@ -1865,6 +2128,8 @@
       btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
     });
     el.modeHint.textContent = MODE_INFO[mode].hint;
+    renderScores();
+    say('Mode selected: ' + MODE_INFO[mode].name);
     updateHUD();
   }
   function resetGame() {
@@ -1887,8 +2152,16 @@
       maxCombo: 0, tetrisCount: 0, cascadeClears: 0,
       powersUsed: Object.create(null),
       empClears: 0, magnetLocks: 0, armorBreaks: 0, coreBlasts: 0,
-      flips: 0, tilts: 0, bossDefeats: 0, piecesLocked: 0
+      flips: 0, tilts: 0, bossDefeats: 0, piecesLocked: 0,
+      lowGClears: 0, softDrops: 0, hardDrops: 0, junkLines: 0, laserRows: 0
     };
+    game.seedLabel = cleanSeed(el.seedInput.value) || randomSeedLabel();
+    game.rngState = seedHash(game.seedLabel);
+    el.seedInput.value = game.seedLabel;
+    game.runStartedAt = nowMs();
+    game.hudTickAt = 0;
+    game.achievementSnapshot = Object.create(null);
+    Object.keys(game.achievements).forEach(function (id) { game.achievementSnapshot[id] = true; });
     input.left = input.right = input.down = false;
     input.dasDir = 0; input.dasTimer = 0; input.arrTimer = 0;
     game.geometry = MODE_INFO[game.mode].geometry;
@@ -1922,18 +2195,23 @@
     if (game.phase === 'start' || game.phase === 'gameover') resetGame();
     else if (game.phase === 'paused') resumeGame();
   }
+  function scoresForMode(mode) {
+    return game.scores.filter(function (entry) { return (entry.mode || 'classic') === mode; })
+      .sort(function (a, b) { return b.score - a.score; });
+  }
   function qualifies(score) {
-    return score > 0 && (game.scores.length < 5 || score > game.scores[game.scores.length - 1].score);
+    if (score <= 0) return false;
+    var list = scoresForMode(game.mode).slice(0, 5);
+    return list.length < 5 || score > list[list.length - 1].score;
   }
   function archiveScore() {
     if (!qualifies(game.score)) return false;
     var iso = new Date().toISOString();
     game.scores.push({
       name: 'PILOT', score: clampInt(game.score, 0, 1000000000),
-      lines: clampInt(game.lines, 0, 999999), date: iso.slice(0, 10)
+      lines: clampInt(game.lines, 0, 999999), date: iso.slice(0, 10), mode: game.mode
     });
-    game.scores.sort(function (a, b) { return b.score - a.score; });
-    game.scores = game.scores.slice(0, 5);
+    game.scores = normalizeScores(game.scores);
     saveScores(game.scores);
     renderScores();
     return true;
@@ -1944,6 +2222,7 @@
     input.left = input.right = input.down = false;
     input.dasDir = 0;
     sfx.over();
+    haptic([30, 40, 30]);
     var recorded = archiveScore();
     showOverlay(
       'CONNECTION LOST',
@@ -1954,6 +2233,8 @@
       'REINITIALIZE',
       null
     );
+    renderSummary(recorded);
+    say('Run ended. Final score ' + game.score + '.');
     updateHUD();
   }
 
@@ -2001,7 +2282,10 @@
       if (hasMagnet(a)) magnetDrift(a);
       if (canPlace(a.matrix, a.x, a.y + game.gravityDir)) {
         a.y += game.gravityDir;
-        if (input.down) award(1);
+        if (input.down) {
+          award(1);
+          game.stats.softDrops = (game.stats.softDrops || 0) + 1;
+        }
         game.lockTimer = 0;
       } else {
         game.gravityAcc = 0;
@@ -2040,7 +2324,13 @@
   function frame(now) {
     var dt = Math.min(80, Math.max(0, now - game.lastTime));
     game.lastTime = now;
-    if (game.phase === 'playing') update(dt);
+    if (game.phase === 'playing') {
+      update(dt);
+      if (now - game.hudTickAt >= 200) {
+        game.hudTickAt = now;
+        updateBuffChip();
+      }
+    }
     if (game.phase === 'playing' || game.phase === 'gameover') updateParticles(dt);
     render();
     window.requestAnimationFrame(frame);
@@ -2469,9 +2759,43 @@
   });
   el.sfxBtn.addEventListener('click', function () {
     sfxOn = !sfxOn;
+    settings.sfx = sfxOn;
+    saveSettings();
     el.sfxBtn.textContent = sfxOn ? 'SFX ON' : 'SFX OFF';
     el.sfxBtn.setAttribute('aria-pressed', sfxOn ? 'true' : 'false');
     if (sfxOn) sfx.start();
+  });
+  el.hcBtn.addEventListener('click', function () {
+    settings.highContrast = !settings.highContrast;
+    applySettings();
+    saveSettings();
+    say('High contrast ' + (settings.highContrast ? 'enabled' : 'disabled'));
+  });
+  var clearArmed = false, clearTimer = 0;
+  el.clearBtn.addEventListener('click', function () {
+    if (!clearArmed) {
+      clearArmed = true;
+      el.clearBtn.textContent = 'CONFIRM?';
+      window.clearTimeout(clearTimer);
+      clearTimer = window.setTimeout(function () {
+        clearArmed = false;
+        el.clearBtn.textContent = 'CLEAR';
+      }, 3000);
+      say('Press CLEAR again to erase local records and settings');
+      return;
+    }
+    clearArmed = false;
+    window.clearTimeout(clearTimer);
+    el.clearBtn.textContent = 'CLEAR';
+    clearLocalData();
+  });
+  el.dailyBtn.addEventListener('click', function () {
+    el.seedInput.value = dailySeedLabel();
+    haptic(10);
+    say('Daily seed loaded: ' + el.seedInput.value);
+  });
+  el.seedInput.addEventListener('change', function () {
+    el.seedInput.value = cleanSeed(el.seedInput.value);
   });
   POWERS.forEach(function (kind) {
     (powerButtons[kind] || []).forEach(function (btn) {
@@ -2494,6 +2818,7 @@
     if (game.phase !== 'playing') return;
     var act = btn.getAttribute('data-act');
     try { btn.setPointerCapture(e.pointerId); } catch (err) { /* no-op */ }
+    if (act !== 'slow') haptic(act === 'drop' ? [12, 18, 20] : 8);
     if (act === 'left') { input.left = true; startHorizontal(-1); }
     else if (act === 'right') { input.right = true; startHorizontal(1); }
     else if (act === 'down') { input.down = true; }
@@ -2513,6 +2838,7 @@
   }
   el.touchControls.addEventListener('pointerup', endTouch);
   el.touchControls.addEventListener('pointercancel', endTouch);
+  el.touchControls.addEventListener('lostpointercapture', endTouch);
   el.touchControls.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   /* ===========================================================
@@ -2522,6 +2848,8 @@
   renderScores();
   game.achievements = loadAchievements();
   renderAchievements();
+  loadSettings();
+  applySettings();
   game.board = emptyBoard();
   game.geometry = 'rect';
   recomputeWalls();

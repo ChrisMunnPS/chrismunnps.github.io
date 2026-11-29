@@ -7,6 +7,8 @@ Checks:
   - footer URL and version are present
   - touch deck visibility on desktop and emulated touch devices
   - duplicated power buttons stay wired and synchronized
+  - settings persistence, clear-data flow, seeded runs, mode records,
+    run summaries and power timers
 
 Requires Chromium in PATH, or set CHROMIUM=/path/to/browser.
 """
@@ -57,6 +59,21 @@ TEST_SCRIPT = """<script>
         check('footerText', !!link && link.textContent.trim() === 'https://github.com/chrismunnps/hyperdrop');
         check('footerVersion', !!footer && /\\bv\\d+\\.\\d+(?:\\.\\d+)?\\b/.test(footer.textContent));
 
+        var required = ['srStatus', 'hcBtn', 'clearBtn', 'seedInput', 'dailyBtn', 'seedValue', 'overlaySummary'];
+        check('newElements', required.filter(function (id) { return !document.getElementById(id); }).length === 0);
+        var sr = document.getElementById('srStatus');
+        check('srLive', !!sr && sr.getAttribute('aria-live') === 'polite');
+        check('deckCosts', deck.querySelectorAll('.power .cost').length === 4);
+        var hcBtn = document.getElementById('hcBtn');
+        hcBtn.click();
+        check('highContrastOn', document.documentElement.classList.contains('hc') && hcBtn.getAttribute('aria-pressed') === 'true');
+        hcBtn.click();
+        check('highContrastOff', !document.documentElement.classList.contains('hc'));
+        var savedSettings = null;
+        try { savedSettings = JSON.parse(localStorage.getItem('hyperdrop.settings.v1')); } catch (err) {}
+        check('settingsSaved', !!savedSettings && savedSettings.highContrast === false
+          && savedSettings.sfx === true && savedSettings.haptics === true);
+
         document.getElementById('primaryBtn').click();
         t.game.energy = 100;
         t.updateHUD();
@@ -83,6 +100,69 @@ TEST_SCRIPT = """<script>
           var sidebarLaser = sideLaser;
           check('hudSync', !!sidebarLaser && sidebarLaser.disabled === (t.game.energy < t.POWER_COST.laser));
         }
+
+        t.game.settling = false;
+        t.game.clearTimer = 0;
+        t.game.energy = 100;
+        t.usePower('slow');
+        t.updateHUD();
+        var sideSlow = sidePowers.filter(function (btn) {
+          return btn.getAttribute('data-power') === 'slow';
+        })[0];
+        var deckSlow = deck.querySelector('[data-power="slow"]');
+        var chip = document.getElementById('statusChip');
+        check('powerTimer', !!chip && /DILATION[^|]*\\d+s/.test(chip.textContent)
+          && !!sideSlow && /\\d+s$/.test(sideSlow.querySelector('.count').textContent)
+          && !!deckSlow && /\\d+s$/.test(deckSlow.querySelector('.timer').textContent));
+
+        document.getElementById('seedInput').value = 'TEST123';
+        t.resetGame();
+        var queueA = t.game.queue.map(function (piece) { return piece.type; }).join(',');
+        t.resetGame();
+        var queueB = t.game.queue.map(function (piece) { return piece.type; }).join(',');
+        check('seedDeterministic', queueA.length > 0 && queueA === queueB);
+        check('seedDisplayed', t.game.seedLabel === 'TEST123'
+          && document.getElementById('seedValue').textContent === 'TEST123');
+        document.getElementById('dailyBtn').click();
+        check('dailySeed', /^D-\\d{8}$/.test(document.getElementById('seedInput').value));
+
+        document.getElementById('seedInput').value = 'TEST123';
+        t.resetGame();
+        t.game.score = 1234;
+        t.game.mode = 'survival';
+        check('modeRecordQualifies', t.archiveScore());
+        t.renderScores();
+        check('modeScores', t.scoresForMode('survival').some(function (entry) { return entry.score === 1234; })
+          && document.querySelectorAll('#scoreList li').length >= 1);
+
+        var mixed = [];
+        for (var i = 0; i < 10; i += 1) {
+          mixed.push({ name: 'PILOT', score: 5000 - i, lines: 0, date: '2026-01-01', mode: 'classic' });
+        }
+        mixed.push({ name: 'PILOT', score: 1234, lines: 0, date: '2026-01-01', mode: 'survival' });
+        t.saveScores(mixed);
+        t.game.scores = t.loadScores();
+        check('perModeCap', t.scoresForMode('classic').length === 5
+          && t.scoresForMode('survival').length === 1
+          && t.scoresForMode('classic')[0].score === 5000);
+        t.renderScores();
+
+        t.gameOver();
+        var summary = document.getElementById('overlaySummary');
+        check('summaryShown', !!summary && !summary.hidden
+          && /TEST123/.test(summary.textContent) && /MODE/.test(summary.textContent));
+
+        var clearBtn = document.getElementById('clearBtn');
+        clearBtn.click();
+        check('clearArmed', clearBtn.textContent === 'CONFIRM?');
+        clearBtn.click();
+        check('clearData', t.scoresForMode('survival').length === 0
+          && !document.documentElement.classList.contains('hc')
+          && !document.getElementById('scoreEmpty').hidden);
+        try {
+          check('storageCleared', !localStorage.getItem('neonstack.scores.v1')
+            && !localStorage.getItem('hyperdrop.settings.v1'));
+        } catch (err) { check('storageCleared', false); }
       }
     } catch (err) {
       failures += 1;
@@ -151,7 +231,10 @@ def build_variant(source: bytes, touch: bool) -> bytes:
     variant = variant.replace(FIRST_SCRIPT, bootstrap + FIRST_SCRIPT, 1)
     hook = (
         b"  window.__hd = { game: game, updateHUD: updateHUD, "
-        b"POWERS: POWERS, POWER_COST: POWER_COST };\n"
+        b"POWERS: POWERS, POWER_COST: POWER_COST, usePower: usePower, "
+        b"resetGame: resetGame, gameOver: gameOver, archiveScore: archiveScore, "
+        b"scoresForMode: scoresForMode, renderScores: renderScores, "
+        b"loadScores: loadScores, saveScores: saveScores, settings: settings };\n"
     )
     variant = variant.replace(HOOK_NEEDLE, hook + HOOK_NEEDLE, 1)
     variant = variant.replace(b"</body>", TEST_SCRIPT.encode() + b"</body>", 1)

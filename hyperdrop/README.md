@@ -74,13 +74,24 @@ HUD lighting layer and shakes the board. The audio context is created and
 unlocked on the first real click or key press, and a short start cue confirms
 it is live. Audio never loads a file or network resource.
 
-### Records and achievements
+### Records, seeds and achievements
 
 - High scores save automatically as `PILOT` — there is no callsign input, no
-  focus grab, and no browser autofill suggestion.
+  focus grab, and no browser autofill suggestion. Records are kept separately
+  for each mode.
+- Enter a **run seed** on the start screen, or press `DAILY` for today's UTC
+  seed. Leave it blank for a generated seed. The active seed appears in
+  Telemetry and in every post-game summary, so runs are reproducible.
+- SFX and high-contrast preferences persist locally. The two-step `CLEAR`
+  button in the header erases all local records, achievements and settings.
+- The game-over overlay shows a full run summary: mode, seed, duration, score,
+  lines, level, best combo, pieces, drops, gravity shifts, special blocks,
+  powers used, record status and any badges unlocked this run.
 - Fourteen achievements are stored locally, including new ones for EMP bursts,
   magnetic locks, core detonations, armor breaks, gravity flips, and boss
   purges. Existing local records are preserved.
+- Active buffs show remaining seconds, and every power button shows its energy
+  cost and affordability.
 
 ## Controls
 
@@ -101,8 +112,12 @@ it is live. Audio never loads a file or network resource.
 
 On phones and tablets, a translucent floating **touch deck** appears at the
 bottom of the screen with movement, rotation, gravity, hold and ability buttons;
-it stays hidden on non-touch devices. The game auto-pauses when the window
-loses focus or the tab is hidden.
+it stays hidden on non-touch devices. It has a compact landscape layout and
+uses vibration feedback where the browser supports it. The game auto-pauses
+when the window loses focus or the tab is hidden.
+
+A polite live region announces system messages, the canvases have text labels,
+and both reduced-motion and high-contrast modes are supported.
 
 Project source: <https://github.com/chrismunnps/hyperdrop> (also linked in the
 in-app footer).
@@ -138,7 +153,9 @@ bin/smoke               # headless desktop + touch verification
 
 `bin/smoke` needs Chromium in `PATH`, or set `CHROMIUM=/path/to/browser`. It
 checks CSP freshness, runtime errors, footer metadata, touch-deck visibility,
-and power-button wiring. See `CHANGELOG.md` for release history.
+power-button wiring, settings persistence, clear-data flow, seeded runs,
+mode-specific records, run summaries and power timers on desktop and touch
+variants. See `CHANGELOG.md` for release history.
 
 ## License
 

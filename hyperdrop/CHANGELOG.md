@@ -4,6 +4,35 @@ All notable changes to Hyperdrop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 semantic versioning where practical.
 
+## v1.2 - 2026-11-29
+
+### Added
+
+- Local settings for SFX and high contrast, with a two-step `CLEAR` control for
+  records, achievements, settings and the saved mode.
+- Post-game run summary with mode, seed, duration, score, lines, level, combo,
+  pieces, drops, gravity shifts, special blocks, powers, record status and new
+  badges.
+- Seeded runs and a `DAILY` UTC seed button. Gameplay randomness (piece bag,
+  special blocks and junk holes) is deterministic per seed; cosmetic particles
+  stay independent.
+- Mode-specific local record tables.
+- Remaining-seconds indicators for timed powers and energy costs on every power
+  button.
+- Polite live-region announcements, labeled canvases, high-contrast theme,
+  compact landscape touch deck and vibration feedback where supported.
+
+### Changed
+
+- `bin/smoke` now verifies persistence, clear-data flow, seeded runs, mode
+  records, run summaries and power timers on both desktop and touch variants.
+- Footer version updated to `v1.2`.
+
+### Fixed
+
+- Local score lists keep five records per mode instead of letting one mode
+  crowd out the others.
+
 ## v1.1 - 2026-11-29
 
 ### Added
