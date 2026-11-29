@@ -4,6 +4,27 @@ All notable changes to Hyperdrop are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 semantic versioning where practical.
 
+## v1.7 - 2026-11-29
+
+### Added
+
+- Single `bin/check` wrapper for syntax, CSP, smoke and whitespace verification;
+  CI now calls it with pinned action revisions.
+- Gamepad tests for held-input cleanup on disconnect and button edges consumed
+  while paused.
+- Corrupt-storage fuzz coverage for the versioned replay key plus blocked and
+  quota-exceeded `localStorage` fallbacks.
+- Replay tests that save, play back and verify Sprint completion, Zen overflow
+  and Score Attack timeout endings.
+
+### Changed
+
+- Replays use `v2` and record a canonical ending outcome; `v1` replays and
+  legacy storage keys are rejected and removed.
+- Gamepad polling consumes every button edge each frame and safely handles
+  browsers where `navigator.getGamepads()` throws.
+- Footer version updated to `v1.7`.
+
 ## v1.6 - 2026-11-29
 
 ### Added

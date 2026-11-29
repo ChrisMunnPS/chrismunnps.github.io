@@ -14,9 +14,11 @@ Checks:
   - seed/result copying, daily streaks, expanded accessibility settings,
     colorblind palettes and keyboard help
   - sprint/zen/score-attack modes, score multipliers, energy reasons,
-    special-trigger logs and gamepad controls
-  - cached board/preview layers, particle recycling and corrupt-storage fuzz
-    inputs
+    special-trigger logs and gamepad controls including disconnect cleanup
+  - cached board/preview layers, particle recycling, corrupt-storage fuzz
+    inputs and unavailable-storage fallback
+  - versioned replays and save/playback/verification of ordinary, sprint, zen
+    and score-attack endings
 
 Requires Chromium in PATH, or set CHROMIUM=/path/to/browser.
 """
@@ -264,6 +266,49 @@ TEST_SCRIPT = """<script>
           && t.game.level === replay.expected.level);
         check('replayVerified', /VERIFIED|MISMATCH/.test(document.getElementById('overlayTitle').textContent));
 
+        var runEndingReplay = function (mode, seed, setup, outcome) {
+          t.game.phase = 'gameover';
+          t.selectMode(mode);
+          document.getElementById('seedInput').value = seed;
+          t.resetGame();
+          t.hardDrop();
+          t.logReplay('hardDrop');
+          setup();
+          var endingReplay = t.buildReplay();
+          var built = endingReplay.v === t.REPLAY_VERSION
+            && endingReplay.mode === mode && endingReplay.seed === seed
+            && endingReplay.expected.outcome === outcome
+            && endingReplay.events.some(function (ev) { return ev.a.indexOf('end:') === 0; });
+          t.game.phase = 'gameover';
+          t.startPlayback(endingReplay);
+          t.game.replayVerify = true;
+          var guard = 0;
+          while (t.game.playback && guard++ < 8000) t.stepGame();
+          return built && !t.game.playback && t.game.endReason === outcome
+            && t.game.score === endingReplay.expected.score
+            && t.game.lines === endingReplay.expected.lines
+            && t.game.level === endingReplay.expected.level
+            && /VERIFIED/.test(document.getElementById('overlayTitle').textContent);
+        };
+        check('systemReplay', runEndingReplay('classic', 'CLASSIC1', function () {
+          t.gameOver();
+        }, 'SYSTEM FAILURE'));
+        check('sprintReplay', runEndingReplay('sprint', 'SPRINT1', function () {
+          t.game.lines = t.SPRINT_LINES;
+          t.checkModeGoal();
+        }, 'SPRINT COMPLETE'));
+        check('zenReplay', runEndingReplay('zen', 'ZEN1', function () {
+          t.gameOver();
+        }, 'ZEN OVERFLOW'));
+        check('scoreattackReplay', runEndingReplay('scoreattack', 'TIMER1', function () {
+          t.game.runMs = t.SCORE_ATTACK_MS;
+          t.stepGame();
+        }, 'TIME UP'));
+        var legacyReplay = { v: 1, mode: 'classic', seed: 'OLD', ticks: 1,
+          events: [], expected: { score: 0, lines: 0, level: 1 } };
+        check('replayVersioned', t.sanitizeReplay(legacyReplay) === null
+          && t.loadReplayObject(legacyReplay) === false);
+
         var exported = t.exportDataObject();
         exported.settings.highContrast = true;
         check('dataImport', t.importDataObject(exported)
@@ -343,6 +388,38 @@ TEST_SCRIPT = """<script>
         window.__hdPad.buttons[9].pressed = true;
         t.pollGamepad();
         check('gamepadResume', t.game.phase === 'playing');
+        t.resetGame();
+        window.__hdPad = makePad();
+        window.__hdPad.axes[0] = -1;
+        t.pollGamepad();
+        var heldLeft = t.getInput().left;
+        window.__hdPad = null;
+        t.pollGamepad();
+        var padInput = t.getInput();
+        check('gamepadDisconnect', heldLeft && !padInput.left && !padInput.right
+          && !padInput.down
+          && t.game.replayEvents.some(function (ev) { return ev.a === 'leftDown'; })
+          && t.game.replayEvents.some(function (ev) { return ev.a === 'leftUp'; }));
+
+        t.resetGame();
+        var heldDropBefore = t.game.stats.hardDrops || 0;
+        window.__hdPad = makePad();
+        window.__hdPad.buttons[9].pressed = true;
+        t.pollGamepad();
+        window.__hdPad.buttons[9].pressed = false;
+        t.pollGamepad();
+        window.__hdPad.buttons[0].pressed = true;
+        t.pollGamepad();
+        check('gamepadEdgeWhilePaused', t.game.phase === 'paused'
+          && (t.game.stats.hardDrops || 0) === heldDropBefore);
+        window.__hdPad.buttons[9].pressed = true;
+        t.pollGamepad();
+        window.__hdPad.buttons[9].pressed = false;
+        t.pollGamepad();
+        check('gamepadNoQueuedDrop', t.game.phase === 'playing'
+          && (t.game.stats.hardDrops || 0) === heldDropBefore);
+        window.__hdPad.buttons[0].pressed = false;
+        t.pollGamepad();
         window.__hdPad = null;
         t.pollGamepad();
 
@@ -377,7 +454,8 @@ TEST_SCRIPT = """<script>
           localStorage.setItem('neonstack.scores.v1', corrupt);
           localStorage.setItem('hyperdrop.settings.v1', corrupt);
           localStorage.setItem('hyperdrop.streak.v1', corrupt);
-          localStorage.setItem('hyperdrop.replay.v1', corrupt);
+          localStorage.setItem(t.REPLAY_KEY, corrupt);
+          localStorage.setItem(t.LEGACY_REPLAY_KEY, corrupt);
           try {
             t.loadScores();
             t.loadSettings();
@@ -401,6 +479,43 @@ TEST_SCRIPT = """<script>
         check('storageFuzzNoPollution', Object.prototype.polluted !== true
           && ({}).polluted !== true);
 
+        var origGetItem = Storage.prototype.getItem;
+        var origSetItem = Storage.prototype.setItem;
+        var origRemoveItem = Storage.prototype.removeItem;
+        var storageOk = true, storageError = '';
+        try {
+          Storage.prototype.getItem = function () { throw new Error('storage blocked'); };
+          Storage.prototype.setItem = function () {
+            throw new DOMException('quota exceeded', 'QuotaExceededError');
+          };
+          Storage.prototype.removeItem = function () { throw new Error('storage blocked'); };
+          t.game.phase = 'gameover';
+          t.selectMode('classic');
+          t.resetGame();
+          t.loadScores();
+          t.loadSettings();
+          t.applySettings();
+          t.loadStreak();
+          t.updateStreakUI();
+          t.hardDrop();
+          t.logReplay('hardDrop');
+          t.saveReplay();
+          t.game.score = 321;
+          t.archiveScore();
+          t.stepGame();
+          t.render();
+        } catch (err) {
+          storageOk = false;
+          storageError = err && err.message ? err.message : String(err);
+        } finally {
+          Storage.prototype.getItem = origGetItem;
+          Storage.prototype.setItem = origSetItem;
+          Storage.prototype.removeItem = origRemoveItem;
+        }
+        if (storageError) log.push('STORAGE_ERROR:' + storageError);
+        check('storageUnavailable', storageOk && t.game.phase === 'playing'
+          && !!t.game.active && t.game.replayEvents.length >= 1);
+
         var clearBtn = document.getElementById('clearBtn');
         clearBtn.click();
         check('clearArmed', clearBtn.textContent === 'CONFIRM?');
@@ -413,7 +528,9 @@ TEST_SCRIPT = """<script>
         try {
           check('storageCleared', !localStorage.getItem('neonstack.scores.v1')
             && !localStorage.getItem('hyperdrop.settings.v1')
-            && !localStorage.getItem('hyperdrop.streak.v1'));
+            && !localStorage.getItem('hyperdrop.streak.v1')
+            && !localStorage.getItem(t.REPLAY_KEY)
+            && !localStorage.getItem(t.LEGACY_REPLAY_KEY));
         } catch (err) { check('storageCleared', false); }
       }
     } catch (err) {
@@ -489,6 +606,9 @@ def build_variant(source: bytes, touch: bool) -> bytes:
         b"loadScores: loadScores, saveScores: saveScores, settings: settings, "
         b"logReplay: logReplay, buildReplay: buildReplay, startPlayback: startPlayback, "
         b"stepGame: stepGame, TICK_MS: TICK_MS, loadReplayObject: loadReplayObject, "
+        b"REPLAY_VERSION: REPLAY_VERSION, REPLAY_KEY: REPLAY_KEY, "
+        b"LEGACY_REPLAY_KEY: LEGACY_REPLAY_KEY, saveReplay: saveReplay, "
+        b"zenOverflow: zenOverflow, completeRun: completeRun, "
         b"hardDrop: hardDrop, rotate: rotate, "
         b"cellColor: cellColor, buildShareText: buildShareText, copyText: copyText, "
         b"openHelp: openHelp, closeHelp: closeHelp, loadStreak: loadStreak, "
@@ -502,6 +622,7 @@ def build_variant(source: bytes, touch: bool) -> bytes:
         b"sanitizeReplay: sanitizeReplay, updateStreakUI: updateStreakUI, "
         b"spawnClearParticles: spawnClearParticles, updateParticles: updateParticles, "
         b"getParticlePoolSize: function () { return particlePool.length; }, "
+        b"getInput: function () { return { left: input.left, right: input.right, down: input.down }; }, "
         b"getRenderCacheInfo: function () { return { boardWidth: boardStaticLayer.width, "
         b"boardKey: boardStaticKey, previewKeys: Object.keys(previewLayers) }; }, "
         b"render: render, "

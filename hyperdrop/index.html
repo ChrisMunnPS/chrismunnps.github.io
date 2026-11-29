@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AQPLuQlgiF3sFhS+IO97YAXDTjkYa7W+CX2Vml3fV08='; style-src 'sha256-t/oyvCnngZ8DvAPerF5pfo9MGfTFHtHWPrCSXbCti2k='; img-src 'none'; media-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cD1hg8izO2rULnqGe6MjKxKsGDMiB5J36gDjk6KC13I='; style-src 'sha256-t/oyvCnngZ8DvAPerF5pfo9MGfTFHtHWPrCSXbCti2k='; img-src 'none'; media-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Hyperdrop — a futuristic gravity-bending block game. No music, no network, no tracking.">
@@ -851,7 +851,7 @@
   <div class="sr-only" id="srStatus" role="status" aria-live="polite" aria-atomic="true"></div>
   <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
 
-  <footer><span class="shield">◈</span> HYPERDROP v1.6 &nbsp;·&nbsp; NO MUSIC &nbsp;·&nbsp; REACTIVE SFX &nbsp;·&nbsp; NO NETWORK &nbsp;·&nbsp; LOCAL RECORDS ONLY<br><a href="https://github.com/chrismunnps/hyperdrop" rel="noopener noreferrer">https://github.com/chrismunnps/hyperdrop</a></footer>
+  <footer><span class="shield">◈</span> HYPERDROP v1.7 &nbsp;·&nbsp; NO MUSIC &nbsp;·&nbsp; REACTIVE SFX &nbsp;·&nbsp; NO NETWORK &nbsp;·&nbsp; LOCAL RECORDS ONLY<br><a href="https://github.com/chrismunnps/hyperdrop" rel="noopener noreferrer">https://github.com/chrismunnps/hyperdrop</a></footer>
 </main>
 <script>
 (function () {
@@ -869,7 +869,9 @@
   var MODE_KEY = 'hyperdrop.mode.v1';
   var SETTINGS_KEY = 'hyperdrop.settings.v1';
   var STREAK_KEY = 'hyperdrop.streak.v1';
-  var REPLAY_KEY = 'hyperdrop.replay.v1';
+  var REPLAY_KEY = 'hyperdrop.replay.v2';
+  var LEGACY_REPLAY_KEY = 'hyperdrop.replay.v1';
+  var REPLAY_VERSION = 2;
   var TICK_MS = 1000 / 60, MAX_STEPS_PER_FRAME = 15, MAX_REPLAY_EVENTS = 12000;
 
   var POWERS = Object.freeze(['slow', 'swap', 'laser', 'ghost']);
@@ -877,7 +879,11 @@
   var REPLAY_TYPES = Object.freeze([
     'leftDown', 'leftUp', 'rightDown', 'rightUp', 'downDown', 'downUp',
     'rotate', 'rotateCCW', 'hardDrop', 'hold', 'flip', 'tiltLeft', 'tiltRight',
-    'tiltFlat', 'lowG', 'power:slow', 'power:swap', 'power:laser', 'power:ghost'
+    'tiltFlat', 'lowG', 'power:slow', 'power:swap', 'power:laser', 'power:ghost',
+    'end:sprint', 'end:scoreattack', 'end:zen', 'end:system'
+  ]);
+  var REPLAY_OUTCOMES = Object.freeze([
+    '', 'SYSTEM FAILURE', 'SPRINT COMPLETE', 'TIME UP', 'ZEN OVERFLOW'
   ]);
 
   var MODE_INFO = Object.freeze({
@@ -1183,7 +1189,7 @@
   }
   function saveAchievements() { safeSet(ACH_KEY, JSON.stringify(Object.keys(game.achievements))); }
   function clearLocalData() {
-    [SCORE_KEY, ACH_KEY, MODE_KEY, SETTINGS_KEY, STREAK_KEY, REPLAY_KEY].forEach(safeRemove);
+    [SCORE_KEY, ACH_KEY, MODE_KEY, SETTINGS_KEY, STREAK_KEY, REPLAY_KEY, LEGACY_REPLAY_KEY].forEach(safeRemove);
     game.scores = [];
     game.achievements = Object.create(null);
     game.achievementSnapshot = Object.create(null);
@@ -1390,7 +1396,7 @@
     particles: [], shake: 0, flash: 0,
     history: null, nextSpecialAt: 6, lastTime: 0,
     seedLabel: 'RANDOM', rngState: 0, runStartedAt: 0, hudTickAt: 0,
-    tick: 0, timeMs: 0, runMs: 0, acc: 0,
+    tick: 0, timeMs: 0, runMs: 0, acc: 0, endReason: '',
     replay: null, replayEvents: [], replayIndex: 0,
     playback: false, recording: false, replayVerify: false,
     achievementSnapshot: Object.create(null),
@@ -1473,6 +1479,17 @@
       case 'tiltRight': setTilt(1); break;
       case 'tiltFlat': setTilt(0); break;
       case 'lowG': toggleLowG(); break;
+      case 'end:sprint':
+        game.lines = Math.max(game.lines, SPRINT_LINES);
+        checkModeGoal();
+        break;
+      case 'end:scoreattack':
+        game.runMs = Math.max(game.runMs, SCORE_ATTACK_MS);
+        completeRun('TIME UP', 'RUN COMPLETE',
+          'Two minutes elapsed. Reinitialize for another run.');
+        break;
+      case 'end:zen': zenOverflow(); break;
+      case 'end:system': gameOver(); break;
       default:
         if (ev.a.indexOf('power:') === 0) usePower(ev.a.slice(6));
         break;
@@ -1480,7 +1497,7 @@
   }
   function applyReplayEvents() {
     if (!game.playback || !game.replay) return;
-    while (game.replayIndex < game.replayEvents.length
+    while (game.playback && game.replayIndex < game.replayEvents.length
       && game.replayEvents[game.replayIndex].t <= game.tick) {
       applyReplayEvent(game.replayEvents[game.replayIndex]);
       game.replayIndex += 1;
@@ -1488,13 +1505,17 @@
   }
   function buildReplay() {
     return {
-      v: 1, mode: game.mode, seed: game.seedLabel, ticks: game.tick,
+      v: REPLAY_VERSION, mode: game.mode, seed: game.seedLabel, ticks: game.tick,
       events: game.replayEvents.slice(0, MAX_REPLAY_EVENTS),
-      expected: { score: game.score, lines: game.lines, level: game.level }
+      expected: {
+        score: game.score, lines: game.lines, level: game.level,
+        outcome: game.endReason
+      }
     };
   }
   function sanitizeReplay(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    if (raw.v !== REPLAY_VERSION) return null;
     var mode = Object.prototype.hasOwnProperty.call(MODE_INFO, raw.mode) ? raw.mode : 'classic';
     var events = Array.isArray(raw.events) ? raw.events.slice(0, MAX_REPLAY_EVENTS) : [];
     events = events.filter(function (ev) {
@@ -1503,13 +1524,15 @@
       return { t: clampInt(ev.t, 0, 10000000), a: ev.a };
     }).sort(function (a, b) { return a.t - b.t; });
     var expected = raw.expected && typeof raw.expected === 'object' ? raw.expected : {};
+    var outcome = typeof expected.outcome === 'string' ? expected.outcome : '';
     return {
-      v: 1, mode: mode, seed: cleanSeed(raw.seed) || 'RANDOM',
+      v: REPLAY_VERSION, mode: mode, seed: cleanSeed(raw.seed) || 'RANDOM',
       ticks: clampInt(raw.ticks, 0, 10000000), events: events,
       expected: {
         score: clampInt(expected.score, 0, 1000000000),
         lines: clampInt(expected.lines, 0, 999999),
-        level: clampInt(expected.level, 1, 999)
+        level: clampInt(expected.level, 1, 999),
+        outcome: REPLAY_OUTCOMES.indexOf(outcome) !== -1 ? outcome : ''
       }
     };
   }
@@ -1546,7 +1569,7 @@
     if (!game.playback || !game.replay) return;
     var expected = game.replay.expected || {};
     var ok = game.score === expected.score && game.lines === expected.lines
-      && game.level === expected.level;
+      && game.level === expected.level && game.endReason === expected.outcome;
     game.playback = false;
     game.recording = true;
     game.phase = 'gameover';
@@ -1639,7 +1662,8 @@
     }
     if (raw.replay) {
       game.replay = sanitizeReplay(raw.replay);
-      safeSet(REPLAY_KEY, JSON.stringify(game.replay));
+      if (game.replay) safeSet(REPLAY_KEY, JSON.stringify(game.replay));
+      else safeRemove(REPLAY_KEY);
     }
     renderScores();
     renderAchievements();
@@ -2742,6 +2766,7 @@
     game.rngState = seedHash(game.seedLabel);
     el.seedInput.value = game.seedLabel;
     game.tick = 0; game.timeMs = 0; game.runMs = 0; game.acc = 0;
+    game.endReason = '';
     game.runStartedAt = gameClock();
     game.hudTickAt = 0;
     if (game.playback) {
@@ -2812,7 +2837,11 @@
     return true;
   }
   function completeRun(kicker, title, message) {
-    if (game.phase === 'gameover' || game.playback) return;
+    if (game.phase === 'gameover') return;
+    game.endReason = kicker;
+    if (kicker === 'SPRINT COMPLETE') logReplay('end:sprint');
+    else if (kicker === 'TIME UP') logReplay('end:scoreattack');
+    if (game.playback) { finishPlayback(); return; }
     game.phase = 'gameover';
     recordDailyRun();
     input.left = input.right = input.down = false;
@@ -2826,7 +2855,7 @@
     updateHUD();
   }
   function modeGoalMet() {
-    if (game.phase !== 'playing' || game.playback) return false;
+    if (game.phase !== 'playing') return false;
     if (game.mode === 'sprint' && game.lines >= SPRINT_LINES) return true;
     return false;
   }
@@ -2839,6 +2868,8 @@
     return false;
   }
   function zenOverflow() {
+    game.endReason = 'ZEN OVERFLOW';
+    logReplay('end:zen');
     game.board = emptyBoard();
     game.active = null;
     game.holdUsed = false;
@@ -2850,11 +2881,18 @@
     sfx.special();
     haptic([12, 18, 12]);
     say('Zen overflow cleared. The run continues.');
+    if (game.playback) finishPlayback();
   }
   function gameOver() {
     if (game.phase === 'gameover') return;
-    if (game.playback) { finishPlayback(); return; }
     if (game.mode === 'zen') { zenOverflow(); return; }
+    if (game.playback) {
+      game.endReason = 'SYSTEM FAILURE';
+      finishPlayback();
+      return;
+    }
+    logReplay('end:system');
+    game.endReason = 'SYSTEM FAILURE';
     game.phase = 'gameover';
     recordDailyRun();
     input.left = input.right = input.down = false;
@@ -2986,14 +3024,23 @@
   }
   function pollGamepad() {
     if (!navigator.getGamepads || helpOpen) return;
-    var pads = navigator.getGamepads(), pad = null, i;
+    var pads = [], pad = null, i, edges = Object.create(null);
+    try { pads = navigator.getGamepads() || []; } catch (err) { pads = []; }
     for (i = 0; i < pads.length; i += 1) {
       if (pads[i]) { pad = pads[i]; break; }
     }
     if (!pad) {
-      if (gamepadPrev.left) { input.left = false; stopHorizontal(-1); }
-      if (gamepadPrev.right) { input.right = false; stopHorizontal(1); }
-      if (gamepadPrev.down) input.down = false;
+      if (gamepadPrev.left) {
+        input.left = false; stopHorizontal(-1); logReplay('leftUp');
+      }
+      if (gamepadPrev.right) {
+        input.right = false; stopHorizontal(1); logReplay('rightUp');
+      }
+      if (gamepadPrev.down) { input.down = false; logReplay('downUp'); }
+      if (gamepadAnnounced) {
+        gamepadAnnounced = false;
+        say('Gamepad disconnected.');
+      }
       gamepadPrev = Object.create(null);
       return;
     }
@@ -3005,8 +3052,21 @@
     var left = axis < -GAMEPAD_DEADZONE || gamepadPressed(pad, 14);
     var right = axis > GAMEPAD_DEADZONE || gamepadPressed(pad, 15);
     var down = gamepadPressed(pad, 13) || (pad.axes[1] || 0) > GAMEPAD_DEADZONE;
-    var next = { left: left, right: right, down: down };
     var active = game.phase === 'playing' && !game.playback;
+
+    // Consume every button edge each poll, even while paused, so a held button
+    // cannot fire immediately when play resumes.
+    for (i = 0; i <= 10; i += 1) {
+      var key = 'b' + i, on = gamepadPressed(pad, i);
+      edges[key] = on && !gamepadPrev[key];
+      gamepadPrev[key] = on;
+    }
+    if (edges.b9) {
+      if (game.phase === 'playing') pauseGame();
+      else if (game.phase === 'paused') resumeGame();
+      else primaryAction();
+      return;
+    }
 
     if (left && !gamepadPrev.left && active) {
       input.left = true; startHorizontal(-1); logReplay('leftDown');
@@ -3024,29 +3084,17 @@
     gamepadPrev.right = right;
     gamepadPrev.down = down;
 
-    function pressedEdge(index) {
-      var key = 'b' + index, on = gamepadPressed(pad, index);
-      var edge = on && !gamepadPrev[key];
-      gamepadPrev[key] = on;
-      return edge;
-    }
-    if (pressedEdge(9)) {
-      if (game.phase === 'playing') pauseGame();
-      else if (game.phase === 'paused') resumeGame();
-      else primaryAction();
-      return;
-    }
     if (!active) return;
-    if (pressedEdge(0)) { hardDrop(); logReplay('hardDrop'); }
-    if (pressedEdge(2)) { rotate(1); logReplay('rotate'); }
-    if (pressedEdge(1)) { rotate(-1); logReplay('rotateCCW'); }
-    if (pressedEdge(3)) { holdPiece(); logReplay('hold'); }
-    if (pressedEdge(4)) { flipGravity(); logReplay('flip'); }
-    if (pressedEdge(5)) { toggleLowG(); logReplay('lowG'); }
-    if (pressedEdge(6)) { usePower('slow'); logReplay('power:slow'); }
-    if (pressedEdge(7)) { usePower('laser'); logReplay('power:laser'); }
-    if (pressedEdge(8)) { usePower('swap'); logReplay('power:swap'); }
-    if (pressedEdge(10)) { usePower('ghost'); logReplay('power:ghost'); }
+    if (edges.b0) { hardDrop(); logReplay('hardDrop'); }
+    if (edges.b2) { rotate(1); logReplay('rotate'); }
+    if (edges.b1) { rotate(-1); logReplay('rotateCCW'); }
+    if (edges.b3) { holdPiece(); logReplay('hold'); }
+    if (edges.b4) { flipGravity(); logReplay('flip'); }
+    if (edges.b5) { toggleLowG(); logReplay('lowG'); }
+    if (edges.b6) { usePower('slow'); logReplay('power:slow'); }
+    if (edges.b7) { usePower('laser'); logReplay('power:laser'); }
+    if (edges.b8) { usePower('swap'); logReplay('power:swap'); }
+    if (edges.b10) { usePower('ghost'); logReplay('power:ghost'); }
   }
   function frame(now) {
     pollGamepad();
@@ -3746,6 +3794,7 @@
   applySettings();
   loadStreak();
   updateStreakUI();
+  safeRemove(LEGACY_REPLAY_KEY);
   var storedReplay = safeGet(REPLAY_KEY);
   if (storedReplay) {
     try { loadReplayObject(parseSafe(storedReplay)); } catch (err) { /* ignore bad replay */ }

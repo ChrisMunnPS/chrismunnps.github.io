@@ -108,7 +108,10 @@ every clear or burst.
 
 - The game loop uses a fixed timestep, and every input is logged with its tick.
   `SAVE` archives the current run as a replay; `LOAD` reads one back; `PLAY`
-  watches it; `VERIFY` replays it and checks the archived score, lines and level.
+  watches it; `VERIFY` replays it and checks the archived score, lines, level
+  and ending. Replays are versioned (`v2`); older `v1` logs are rejected.
+- Ordinary failure, Sprint completion, Zen overflow and Score Attack timeout
+  are recorded as ending events, so saved runs verify their final outcome too.
 - Replays store only the mode, seed, input events and expected result — no
   video, network service or personal data.
 - `EXPORT DATA` downloads a JSON backup of records, achievements, settings,
@@ -132,7 +135,8 @@ every clear or burst.
   an in-board help overlay that auto-pauses an active run.
 - A connected gamepad is detected automatically. It can move, drop, rotate,
   hold, flip gravity, toggle low-G, deploy powers and pause without changing
-  keyboard or touch controls.
+  keyboard or touch controls. Button edges are consumed while paused, and a
+  disconnect releases held directions and logs the matching replay events.
 
 ## Controls
 
@@ -183,8 +187,9 @@ first-run, translate, and default-browser prompts disabled.
   hashes; everything else is `none`.
 - No third-party code, fonts, analytics, telemetry, music, or media files.
 - Records and achievements stay in `localStorage`, validated against a
-  whitelist on load. Dynamic text uses `textContent`; no `innerHTML`, `eval`,
-  or string-based timers.
+  whitelist on load. Corrupt values, quota failures and blocked storage are
+  ignored without interrupting play. Dynamic text uses `textContent`; no
+  `innerHTML`, `eval`, or string-based timers.
 - Animations respect `prefers-reduced-motion` and the in-game reduced-motion
   switch; particle count and FPS stepping are bounded.
 
@@ -196,21 +201,22 @@ otherwise the page will refuse to run them:
 ```sh
 bin/update-csp          # rewrite the hashes in index.html
 bin/update-csp --check  # verify without editing
-bin/smoke               # headless desktop + touch verification
+bin/check               # full verification (syntax, CSP, smoke, whitespace)
 ```
 
-`bin/smoke` needs Chromium in `PATH`, or set `CHROMIUM=/path/to/browser`. It
+`bin/check` needs Chromium in `PATH`, or set `CHROMIUM=/path/to/browser`. It
 checks CSP freshness and real browser enforcement, runtime errors, footer
 metadata, touch-deck visibility, power-button wiring, settings persistence,
 clear-data flow, seeded runs, mode-specific records, run summaries, power
 timers, replay determinism, data import/export, clipboard sharing, daily
 streaks, expanded settings, colorblind palettes, help, new modes, feedback,
-gamepad controls, cached render layers, particle recycling and corrupt-storage
-fuzz inputs on desktop and touch variants.
+gamepad controls and disconnect cleanup, cached render layers, particle
+recycling, corrupt-storage fuzz inputs, blocked/quota-exceeded storage, replay
+versioning and saved replays for sprint, zen and score-attack endings on desktop
+and touch variants.
 
-`.github/workflows/ci.yml` runs the same verification on pushes and pull
-requests, including the inline-script syntax check and the headless browser
-suite. See `CHANGELOG.md` for release history.
+`.github/workflows/ci.yml` calls `bin/check` on pushes and pull requests with
+pinned action revisions. See `CHANGELOG.md` for release history.
 
 ## License
 
