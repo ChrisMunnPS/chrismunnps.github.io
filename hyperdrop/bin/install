@@ -1,0 +1,41 @@
+#!/bin/sh
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+DEST="$HOME/.local"
+
+if ! command -v chromium >/dev/null 2>&1; then
+    echo "Chromium is required to launch Hyperdrop." >&2
+    exit 1
+fi
+
+cat > "$DEST/bin/hyperdrop" <<EOF
+#!/bin/sh
+# Hyperdrop browser launcher: no browser chrome, no first-run prompts, no music.
+exec chromium \\
+  --class=hyperdrop \\
+  --app=file://$ROOT/index.html \\
+  --window-size=1280,900 \\
+  --user-data-dir=$DEST/share/hyperdrop/chromium \\
+  --no-first-run \\
+  --no-default-browser-check \\
+  --disable-features=TranslateUI,Translate \\
+  --disable-session-crashed-bubble \\
+  --disable-infobars \\
+  "\$@"
+EOF
+chmod 755 "$DEST/bin/hyperdrop"
+
+install -Dm644 "$ROOT/pkgbuild/hyperdrop.desktop" \
+    "$DEST/share/applications/hyperdrop.desktop"
+install -Dm644 "$ROOT/pkgbuild/hyperdrop.svg" \
+    "$DEST/share/icons/hicolor/scalable/apps/hyperdrop.svg"
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$DEST/share/applications" >/dev/null 2>&1 || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -f "$DEST/share/icons/hicolor" >/dev/null 2>&1 || true
+fi
+
+echo "Installed Hyperdrop browser game to $DEST/bin/hyperdrop"

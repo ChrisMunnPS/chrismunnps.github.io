@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Hyperdrop
+Comment=Futuristic browser block game with local high scores and achievements
+Name[da]=Hyperdrop
+Comment[da]=Futuristisk browser-spil med lokale highscores og achievementer
+Exec=hyperdrop
+Icon=hyperdrop
+Terminal=false
+Categories=Game;ActionGame;
+StartupWMClass=hyperdrop
