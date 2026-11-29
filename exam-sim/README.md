@@ -21,7 +21,7 @@
 | DP-900 | Microsoft Azure Data Fundamentals | Fundamentals | 🛠️ Coming soon |
 | AZ-104 | Microsoft Azure Administrator | Associate | ✅ Live: [Launch](https://chrismunnps.github.io/exam-sim/az-104) |
 | AI-200 | Developing AI Cloud Solutions on Azure | Associate | 🛠️ Coming soon |
-| AZ-802 | Administering Windows Server | Associate | 🛠️ Coming soon |
+| AZ-802 | Windows Server Hybrid Administrator Associate | Associate | ✅ Live: [Launch](https://chrismunnps.github.io/exam-sim/az-802) |
 | SC-200 | Microsoft Security Operations Analyst | Associate | ✅ Live: [Launch](https://chrismunnps.github.io/exam-sim/sc-200) |
 | SC-300 | Microsoft Identity and Access Administrator | Associate | ✅ Live: [Launch](https://chrismunnps.github.io/exam-sim/sc-300) |
 | SC-500 | Implementing End-to-End Security Controls for Cloud and AI Workloads | Associate | 🛠️ Coming soon |

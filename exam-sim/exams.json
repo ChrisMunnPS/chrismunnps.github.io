@@ -233,16 +233,26 @@
       "slug": "az-802",
       "code": "AZ-802",
       "level": "Associate",
-      "title": "Administering Windows Server",
-      "desc": "Deploy, manage, and troubleshoot Windows Server in on-premises, cloud, and hybrid environments with AD DS, Hyper-V, storage, and Azure Arc.",
+      "title": "Windows Server Hybrid Administrator Associate",
+      "desc": "Secure Windows Server and hybrid infrastructure, implement hybrid identity, manage server workloads, storage and file services, and high availability and disaster recovery.",
       "duration": "120 min",
       "passing": "700 / 1000",
-      "status": "soon",
+      "status": "live",
       "repo": "https://github.com/chrismunnps/AZ802Exam",
       "url": "https://chrismunnps.github.io/exam-sim/az-802",
       "domains": [
         {
-          "name": "AD DS",
+          "name": "Security & infrastructure",
+          "range": "25–30%",
+          "width": 27.5
+        },
+        {
+          "name": "Hybrid identity",
+          "range": "20–25%",
+          "width": 22.5
+        },
+        {
+          "name": "Server workloads",
           "range": "20–25%",
           "width": 22.5
         },
@@ -252,19 +262,9 @@
           "width": 17.5
         },
         {
-          "name": "Monitor & troubleshoot",
+          "name": "High availability & DR",
           "range": "15–20%",
           "width": 17.5
-        },
-        {
-          "name": "Hybrid workloads",
-          "range": "10–15%",
-          "width": 12.5
-        },
-        {
-          "name": "VMs · Networking · Security",
-          "range": "10–15% each",
-          "width": 12.5
         }
       ]
     },
