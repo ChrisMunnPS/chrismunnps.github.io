@@ -502,9 +502,9 @@
       "level": "Expert",
       "title": "Designing Microsoft Azure Infrastructure Solutions",
       "desc": "Design identity, governance, storage, business continuity, and infrastructure solutions on Azure. Requires Azure Administrator Associate (AZ-104).",
-      "duration": "100 min",
+      "duration": "120 min",
       "passing": "700 / 1000",
-      "status": "soon",
+      "status": "live",
       "repo": "https://github.com/chrismunnps/AZ305Exam",
       "url": "https://chrismunnps.github.io/exam-sim/az-305",
       "domains": [
@@ -515,18 +515,23 @@
         },
         {
           "name": "Data storage solutions",
-          "range": "20–25%",
-          "width": 22.5
+          "range": "15–20%",
+          "width": 17.5
         },
         {
           "name": "Business continuity",
-          "range": "15–20%",
-          "width": 17.5
+          "range": "10–15%",
+          "width": 12.5
         },
         {
           "name": "Infrastructure solutions",
           "range": "30–35%",
           "width": 32.5
+        },
+        {
+          "name": "Security solutions",
+          "range": "15–20%",
+          "width": 17.5
         }
       ]
     },
