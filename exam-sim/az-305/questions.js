@@ -166,7 +166,7 @@ window.QUESTIONS = [
   },
   {
     "id": 5,
-    "domain": "identity",
+    "domain": "infrastructure",
     "topic": "Reservation for a steady-state virtual machine workload",
     "stem": "A production workload runs the same 20 virtual machines continuously for three years and will not change size. Which purchasing option usually gives the lowest cost?",
     "options": [
@@ -481,7 +481,7 @@ window.QUESTIONS = [
   },
   {
     "id": 14,
-    "domain": "identity",
+    "domain": "infrastructure",
     "topic": "Savings plan for a changing compute estate",
     "stem": "A company runs a mix of VM sizes and plans to change families over the next two years. It wants a discount without locking to a specific size or region. Which option fits best?",
     "options": [
@@ -10128,7 +10128,7 @@ window.QUESTIONS = [
   },
   {
     "id": 288,
-    "domain": "infrastructure",
+    "domain": "identity",
     "topic": "Contoso governance hierarchy",
     "stem": "Product teams create subscriptions independently, and Contoso needs consistent policy, cost reporting, and delegated administration. Which governance design should be implemented?",
     "options": [
@@ -10164,7 +10164,7 @@ window.QUESTIONS = [
   },
   {
     "id": 289,
-    "domain": "infrastructure",
+    "domain": "identity",
     "topic": "Contoso global monitoring",
     "stem": "Contoso needs a single operational view of availability, latency, and regional health across all product subscriptions. Which monitoring design should be used?",
     "options": [
