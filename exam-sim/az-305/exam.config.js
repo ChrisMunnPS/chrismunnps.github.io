@@ -44,24 +44,23 @@ window.EXAM_CONFIG = {
 
   domainOrder: ['identity', 'storage', 'continuity', 'infrastructure', 'security'],
 
-  // Bank totals: identity 75, storage 50, continuity 40, infrastructure 90,
-  // security 55. Case items are included in their primary domain. A 55-question
-  // draw therefore lands on about 13 / 9 / 7 / 16 / 10.
+  // The 55-question draw is allocated to keep every domain inside its
+  // official range: 14 / 9 / 6 / 17 / 9. Bank totals are 75 / 50 / 40 / 90 / 55.
   domainWeight: {
-    identity: 75,
-    storage: 50,
-    continuity: 40,
-    infrastructure: 90,
-    security: 55
+    identity: 14,
+    storage: 9,
+    continuity: 6,
+    infrastructure: 17,
+    security: 9
   },
 
   presets: [
     { key: 'full', label: 'Full 55', count: 55, domains: ['identity', 'storage', 'continuity', 'infrastructure', 'security'] },
     { key: 'identity', label: 'Identity 14', count: 14, domains: ['identity'] },
     { key: 'storage', label: 'Storage 9', count: 9, domains: ['storage'] },
-    { key: 'continuity', label: 'Continuity 7', count: 7, domains: ['continuity'] },
-    { key: 'infrastructure', label: 'Infrastructure 16', count: 16, domains: ['infrastructure'] },
-    { key: 'security', label: 'Security 10', count: 10, domains: ['security'] },
+    { key: 'continuity', label: 'Continuity 6', count: 6, domains: ['continuity'] },
+    { key: 'infrastructure', label: 'Infrastructure 17', count: 17, domains: ['infrastructure'] },
+    { key: 'security', label: 'Security 9', count: 9, domains: ['security'] },
     { key: 'quick', label: 'Quick 10', count: 10, domains: ['identity', 'storage', 'continuity', 'infrastructure', 'security'] }
   ],
 
