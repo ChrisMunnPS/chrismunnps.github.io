@@ -1,1193 +1,664 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth scroll-pt-24">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Christopher Munn | Cloud Infrastructure Consultant</title>
-    <meta name="description" content="Senior Systems Administrator & Cloud Infrastructure Consultant specialising in Automation, Security, and Azure." />
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
-            },
-            colors: {
-              slate: {
-                850: '#1e293b',
-                950: '#020617',
-              },
-              azure: {
-                400: '#38bdf8',
-                500: '#0ea5e9',
-                600: '#0284c7',
-                700: '#0369a1',
-              }
-            },
-            animation: {
-              'spin-slow': 'spin 3s linear infinite',
-              'fade-in': 'fade-in 0.3s ease-out forwards',
-            }
-          }
-        }
-      }
-    </script>
+<html lang="en-GB" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <!-- React & Babel for in-browser execution -->
-    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<title>Christopher Munn — Microsoft Infrastructure &amp; Identity Administrator</title>
+<meta name="description" content="Sixteen years in Microsoft infrastructure, with recent focus on Azure, Entra ID and Microsoft 365. Identity, automation, security and free Microsoft practice exams.">
+<link rel="canonical" href="https://chrismunnps.github.io/">
+<meta name="author" content="Christopher Munn">
+<meta name="theme-color" content="#070a0f" id="theme-color">
 
-    <style>
-      /* Custom Scrollbar */
-      ::-webkit-scrollbar { width: 8px; }
-      ::-webkit-scrollbar-track { background: transparent; }
-      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-      .dark ::-webkit-scrollbar-thumb { background: #334155; }
-      ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-      
-      @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-      @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
-      @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
-      .animate-flash { animation: flash 0.5s ease-out forwards; pointer-events: none; }
-    </style>
-<script type="importmap">
+<!-- Social preview -->
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="Christopher Munn">
+<meta property="og:title" content="Christopher Munn — Microsoft Infrastructure &amp; Identity Administrator">
+<meta property="og:description" content="Sixteen years in Microsoft infrastructure. Entra ID, Azure and Microsoft 365 — plus free, timed Microsoft practice exams.">
+<meta property="og:url" content="https://chrismunnps.github.io/">
+<meta property="og:image" content="https://chrismunnps.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PowerShell window reading: Christopher Munn, Microsoft infrastructure and identity administrator. Sixteen years in Microsoft infrastructure.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Christopher Munn — Microsoft Infrastructure &amp; Identity Administrator">
+<meta name="twitter:description" content="Entra ID, Azure and Microsoft 365. Plus free, timed Microsoft practice exams.">
+<meta name="twitter:image" content="https://chrismunnps.github.io/og.png">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070a0f'/%3E%3Crect x='.5' y='.5' width='31' height='31' rx='6.5' fill='none' stroke='%235ee6a8'/%3E%3Ctext x='16' y='21.5' font-family='monospace' font-size='13' font-weight='700' text-anchor='middle' fill='%235ee6a8'%3ECM%3C/text%3E%3C/svg%3E">
+
+<link rel="stylesheet" href="styles.css">
+
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('theme');
+      document.documentElement.dataset.theme = saved || 'dark';
+    } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+  })();
+</script>
+
+<script type="application/ld+json">
 {
-  "imports": {
-    "react": "https://aistudiocdn.com/react@^19.2.0",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0",
-    "vite": "https://aistudiocdn.com/vite@^7.2.4",
-    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.1"
-  }
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Christopher Munn",
+  "jobTitle": "Microsoft Infrastructure and Identity Administrator",
+  "url": "https://chrismunnps.github.io/",
+  "email": "mailto:chris.munn@outlook.com",
+  "telephone": "+44 7715 961218",
+  "address": { "@type": "PostalAddress", "addressLocality": "London", "postalCode": "W11", "addressCountry": "GB" },
+  "alumniOf": { "@type": "CollegeOrUniversity", "name": "University of Maine, Orono" },
+  "sameAs": [
+    "https://www.linkedin.com/in/chrismunn/",
+    "https://github.com/ChrisMunnPS",
+    "https://chrismunnps.github.io/exam-sim/"
+  ],
+  "knowsAbout": ["Microsoft Entra ID", "Identity and access management", "Microsoft Azure", "Microsoft 365", "PowerShell", "Active Directory", "Intune", "Zero Trust", "Windows Server", "VMware vSphere", "Hyper-V", "Disaster Recovery"],
+  "hasCredential": [
+    {
+      "@type": "EducationalOccupationalCredential",
+      "name": "Microsoft Certified: Azure Administrator Associate",
+      "credentialCategory": "Professional certification",
+      "dateCreated": "2025-09",
+      "recognizedBy": { "@type": "Organization", "name": "Microsoft" }
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      "name": "Microsoft Certified: Azure Fundamentals",
+      "credentialCategory": "Professional certification",
+      "dateCreated": "2024-08",
+      "recognizedBy": { "@type": "Organization", "name": "Microsoft" }
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      "name": "Microsoft Certified: Security, Compliance, and Identity Fundamentals",
+      "credentialCategory": "Professional certification",
+      "dateCreated": "2024-07",
+      "recognizedBy": { "@type": "Organization", "name": "Microsoft" }
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      "name": "Microsoft Certified: Microsoft 365 Fundamentals",
+      "credentialCategory": "Professional certification",
+      "dateCreated": "2024-07",
+      "recognizedBy": { "@type": "Organization", "name": "Microsoft" }
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      "name": "CompTIA Security+",
+      "credentialCategory": "Professional certification",
+      "recognizedBy": { "@type": "Organization", "name": "CompTIA" }
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      "name": "CompTIA Network+",
+      "credentialCategory": "Professional certification",
+      "recognizedBy": { "@type": "Organization", "name": "CompTIA" }
+    },
+    {
+      "@type": "EducationalOccupationalCredential",
+      "name": "CompTIA A+",
+      "credentialCategory": "Professional certification",
+      "recognizedBy": { "@type": "Organization", "name": "CompTIA" }
+    }
+  ]
 }
 </script>
-<link rel="stylesheet" href="/index.css">
 </head>
-  <body class="bg-slate-50 text-slate-600 dark:bg-slate-950 dark:text-slate-300 antialiased selection:bg-azure-500 selection:text-white transition-colors duration-300">
-    <div id="root"></div>
-    <div id="app-loading" class="fixed inset-0 flex items-center justify-center bg-slate-950 text-slate-400 font-mono text-sm p-4 z-50 transition-opacity duration-500 pointer-events-none opacity-0">
-       Application Loading...<br/>
-       If this screen persists, please ensure you are running the app via a web server.<br/><br/>
-       npm install<br/>
-       npm run dev<br/><br/>
-       Direct file access (file://) is not supported by modern browsers.
+
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ── status bar ─────────────────────────────────────── -->
+<header class="statusbar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="#top">
+      <span class="led" aria-hidden="true"></span>
+      <span class="brand-user">chris@munn</span><span class="brand-path">:~/portfolio</span>
+      <span class="sr-only"> — Christopher Munn, back to top</span>
+    </a>
+
+    <nav class="nav" aria-label="Sections">
+      <a href="#exams"><span class="n">1</span>featured</a>
+      <a href="#impact"><span class="n">2</span>impact</a>
+      <a href="#skills"><span class="n">3</span>skills</a>
+      <a href="#projects"><span class="n">4</span>projects</a>
+      <a href="#experience"><span class="n">5</span>experience</a>
+      <a href="#certs"><span class="n">6</span>certs</a>
+      <a href="#github"><span class="n">7</span>github</a>
+      <a href="#contact"><span class="n">8</span>contact</a>
+    </nav>
+
+    <div class="bar-actions">
+      <button class="bar-btn" id="theme-toggle" type="button" title="Switch colour theme">
+        <span id="theme-label">theme</span><span class="sr-only" id="theme-hint">— switch colour scheme</span>
+      </button>
+      <a class="bar-btn bar-cv" href="Christopher%20Munn%20-%20CV.pdf" download data-cv>cv.pdf</a>
     </div>
+  </div>
+</header>
 
-    <script type="text/babel">
-      const { useState, useEffect, useRef, createContext, useContext } = React;
+<main id="main">
 
-      // --- ICONS (SVG Definitions) ---
-      const Icon = ({ path, className, size = 24, ...props }) => (
-        <svg 
-          xmlns="http://www.w3.org/2000/svg" 
-          width={size} 
-          height={size} 
-          viewBox="0 0 24 24" 
-          fill="none" 
-          stroke="currentColor" 
-          strokeWidth="2" 
-          strokeLinecap="round" 
-          strokeLinejoin="round" 
-          className={className} 
-          {...props}
-        >
-          {path}
-        </svg>
-      );
+  <!-- ── hero ─────────────────────────────────────────── -->
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
 
-      const Icons = {
-        MapPin: (p) => <Icon {...p} path={<><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></>} />,
-        Phone: (p) => <Icon {...p} path={<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>} />,
-        Mail: (p) => <Icon {...p} path={<><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>} />,
-        Terminal: (p) => <Icon {...p} path={<><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></>} />,
-        Linkedin: (p) => <Icon {...p} path={<><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></>} />,
-        Github: (p) => <Icon {...p} fill="currentColor" stroke="none" path={<path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>} />,
-        UserCheck: (p) => <Icon {...p} path={<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></>} />,
-        CheckCircle2: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></>} />,
-        Briefcase: (p) => <Icon {...p} path={<><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></>} />,
-        Calendar: (p) => <Icon {...p} path={<><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></>} />,
-        Award: (p) => <Icon {...p} path={<><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></>} />,
-        GraduationCap: (p) => <Icon {...p} path={<><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></>} />,
-        ShieldCheck: (p) => <Icon {...p} path={<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></>} />,
-        FileText: (p) => <Icon {...p} path={<><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></>} />,
-        ArrowUp: (p) => <Icon {...p} path={<><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></>} />,
-        Download: (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></>} />,
-        User: (p) => <Icon {...p} path={<><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>} />,
-        Cpu: (p) => <Icon {...p} path={<><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></>} />,
-        Code: (p) => <Icon {...p} path={<><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></>} />,
-        Home: (p) => <Icon {...p} path={<><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></>} />,
-        Monitor: (p) => <Icon {...p} path={<><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></>} />,
-        Sun: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></>} />,
-        Moon: (p) => <Icon {...p} path={<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>} />,
-        ExternalLink: (p) => <Icon {...p} path={<><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></>} />,
-        Code2: (p) => <Icon {...p} path={<><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></>} />,
-        Gamepad2: (p) => <Icon {...p} path={<><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/></>} />,
-      };
+      <div class="hero-main">
+        <p class="cmd"><span class="ps">PS&gt;</span> Get-Identity</p>
+        <h1>Christopher Munn<span class="caret" aria-hidden="true"></span></h1>
+        <p class="role">microsoft infrastructure &amp; identity administrator <span class="sep">/</span> london, uk</p>
+        <p class="lede">
+          Sixteen years in Microsoft infrastructure, with recent focus on
+          Azure, Entra&nbsp;ID and Microsoft&nbsp;365. I automate the parts of the
+          job nobody should be doing by hand.
+        </p>
 
-      // --- DATA ---
-      const CONTACT_INFO = {
-        email: "chris.munn@outlook.com",
-        phone: "+447715961218",
-        location: "London W11, United Kingdom",
-        website: "https://chrismunnPS.github.io",
-        linkedin: "https://www.linkedin.com/in/chrismunn/",
-        github: "https://github.com/chrismunnPS"
-      };
-
-      const SUMMARY = "Accomplished Senior Systems Administrator with over 15 years of experience architecting, securing, and optimising Microsoft-based enterprise and hybrid cloud infrastructures. Demonstrated expertise in modernising legacy systems, enhancing virtualisation performance, and driving automation through PowerShell and Azure technologies. Recognised for aligning IT strategy with organisational goals, reducing operational risk, and delivering scalable, high-availability solutions that elevate performance and resilience.";
-
-      const SKILLS = [
-        "Microsoft Infrastructure Management",
-        "Backup & Disaster Recovery Planning",
-        "Messaging & Collaboration Technologies",
-        "Network & Systems Security Operations",
-        "Virtualisation & Cloud Platforms",
-        "IT Governance & Regulatory Compliance",
-        "Cybersecurity & Identity Administration",
-        "Infrastructure Integration & Optimisation",
-        "Automation & Scripting Solutions",
-        "Technical Leadership & Mentorship"
-      ];
-
-      const CERTIFICATIONS = [
-        { id: '1', name: "Azure Administrator Associate", code: "AZ-104", date: "09/2025" },
-        { id: '2', name: "Security, Compliance, and Identity Fundamentals", code: "SC-900", date: "07/2024" },
-        { id: '3', name: "Microsoft 365 Fundamentals", code: "MS-900", date: "07/2024" },
-        { id: '4', name: "Azure Fundamentals", code: "AZ-900", date: "08/2024" },
-        { id: '5', name: "Microsoft Certified Systems Engineer", code: "MCSE", date: "Certified" },
-        { id: '6', name: "CompTIA Security+", code: "SY0-601", date: "Certified" },
-        { id: '7', name: "CompTIA Network+", code: "N10-008", date: "Certified" },
-        { id: '8', name: "CompTIA A+", code: "220-1101", date: "Certified" },
-      ];
-
-      const PROJECTS = [
-        {
-          id: 'lab-kit',
-          name: "Windows 11 Office 365 Lab Kit",
-          description: "Complete automation kit for deploying a hybrid Windows 11 and Office 365 lab environment.",
-          url: "https://github.com/ChrisMunnPS/windows-11-office-365-lab-kit",
-          tags: ["windows-11", "office-365", "lab-environment", "homelab", "powershell", "virtualization", "active-directory", "intune", "azure-ad", "test-lab", "it-training", "deployment-kit"]
-        },
-        {
-          id: 'event-id-checker-v2',
-          name: "Enhanced Event Log Viewer v2.0",
-          description: "Comprehensive PowerShell-based GUI application that simplifies the analysis of Windows Event Logs for security incidents, troubleshooting, and forensic analysis.",
-          url: "https://github.com/ChrisMunnPS/EventIDCheckerV2",
-          tags: ["powershell", "windows-event-log", "eventlog-analyzer", "powershell-gui", "incident-response", "threat-hunting", "forensic-analysis", "soc-tool", "sysmon", "kerberos", "evtx", "security-monitoring", "active-directory", "windows-security"]
-        },
-        {
-          id: 'delete-profile',
-          name: "Remote Profile Manager",
-          description: "Windows PowerShell application for IT administrators to efficiently manage, monitor, and remove user profiles across corporate networks without physical access.",
-          url: "https://github.com/ChrisMunnPS/DeleteProfile",
-          tags: ["powershell", "windows-administration", "user-profile", "profile-management", "remote-administration", "powershell-gui", "wpf", "it-automation", "system-administration", "disk-space", "winrm", "wmi", "corporate-it", "endpoint-management"]
-        },
-        {
-          id: 'clear-logs',
-          name: "ClearLogs",
-          description: "Efficient utility for managing and clearing Windows Event Logs for system maintenance.",
-          url: "https://github.com/ChrisMunnPS/ClearLogs",
-          tags: ["powershell", "windows-event-log", "eventlog", "log-management", "log-clearing", "wevtutil", "system-administration", "security-audit", "forensics", "compliance", "automation", "windows-powershell", "log-cleanup", "it-tools"]
-        },
-        {
-          id: 'winget-application-manager',
-          name: "WingetAppMgr",
-          description: "WinGet Application Manager transforms Microsoft's command-line WinGet package manager into a beautiful, user-friendly desktop application",
-          url: "https://github.com/ChrisMunnPS/WinGet-Application-Manager",
-          tags: ["winget", "powershell", "windows", "package-manager", "gui", "wpf", "windows-11", "application-management", "winget-gui", "powershell-gui", "sysadmin", "automation"]
-        },
-        {
-          id: 'dc-health',
-          name: "DomainControllerHealthDashboard",
-          description: "A dashboard solution for visualising and monitoring the health status of Domain Controllers.",
-          url: "https://github.com/ChrisMunnPS/AD-Health-Monitor",
-          tags: ["powershell", "active-directory", "ad-monitoring", "health-check", "domain-controller", "powershell-automation", "security-audit", "reporting", "performance-monitoring", "windows-server", "sysadmin", "alerting", "compliance", "kerberos", "active-directory-security"]
-        },
-        {
-          id: 'ad-flag-scanner',
-          name: "ActiveDirectory_Flag_Scanner",
-          description: "Scanner to identify specific user account flags and security attributes within Active Directory.",
-          url: "https://github.com/ChrisMunnPS/ActiveDirectory_Flag_Scanner",
-          tags: ["powershell", "active-directory", "ad-monitoring", "health-check", "domain-controller", "powershell-automation", "security-audit", "reporting", "performance-monitoring", "windows-server", "sysadmin", "alerting", "compliance", "kerberos", "active-directory-security"]
-        },
-        {
-          id: 'get-adapter',
-          name: "GetAdapter",
-          description: "This PowerShell tool provides a graphical interface to view, manage, and export network adapter information on Windows systems.",
-          url: "https://github.com/ChrisMunnPS/GetAdapter",
-          tags: ["powershell", "network-adapter", "networking", "windows", "powershell-gui", "winforms", "troubleshooting", "it-tools", "sysadmin", "network-diagnostics", "wifi", "ethernet", "ip-configuration", "adapter-management", "export-tool", "dark-mode"]
-        }
-      ];
-
-      const WORK_HISTORY = [
-        {
-          id: 'indep',
-          company: "Independent Projects & Professional Development",
-          role: "Independent Consultant / Developer",
-          location: "London, United Kingdom",
-          startDate: "05/2024",
-          endDate: "Current",
-          description: [
-            "Developed and published enterprise-grade PowerShell automation scripts on GitHub to streamline onboarding, offboarding, and Active Directory health monitoring, reducing manual workload by 70%, and improving system reliability.",
-            "Built and maintained a Hybrid Infrastructure Lab, integrating Active Directory, Azure AD, Intune, and Exchange Online, enabling secure simulation of enterprise hybrid environments for testing and optimisation.",
-            "Created and shared open-source IT administration tools and process documentation with the global technical community, promoting automation best practices, and secure infrastructure deployment standards.",
-            "Tested and validated hybrid cloud and identity management frameworks to ensure compliance with Microsoft Azure governance, Conditional Access, and security baseline configurations.",
-            "Earned multiple Microsoft certifications (AZ-104, SC-900, MS-900, AZ-900), demonstrating a strong commitment to continuous learning and applied technical excellence in cloud administration and automation."
-          ]
-        },
-        {
-          id: 'ugle',
-          company: "United Grand Lodge of England",
-          role: "Senior Systems Administrator",
-          location: "London, United Kingdom",
-          startDate: "11/2014",
-          endDate: "05/2024",
-          description: [
-            "Engineered and executed a multi-phase Microsoft Exchange migration (2010 → 2019) with hybrid Exchange Online integration for 500+ users, achieving zero downtime, and reducing maintenance costs by 20%.",
-            "Automated Active Directory user provisioning and deprovisioning using PowerShell, cutting setup time by 75%, eliminating manual errors, and enhancing operational efficiency.",
-            "Modernised virtual infrastructure across VMware vSphere and Hyper-V platforms (6.x → 7.x), increasing VM density by 30%, and reducing host failure rates by 20%.",
-            "Designed and implemented a robust disaster recovery and backup framework using Veeam and Rapid Recovery, consistently maintaining RTO ≤ 4 hours and RPO ≤ 15 minutes, in compliance with enterprise standards.",
-            "Strengthened endpoint security by deploying Palo Alto XDR across enterprise systems, achieving a 40% reduction in phishing and malware incidents, and improving first-call resolution by 25% through staff mentorship and escalation support."
-          ]
-        },
-        {
-          id: 'prime',
-          company: "prIME Oncology",
-          role: "IT Systems Administrator",
-          location: "Atlanta, GA, United States",
-          startDate: "04/2010",
-          endDate: "08/2013",
-          description: [
-            "Administered and maintained Active Directory and Group Policy Objects (GPO) for over 250 users across three international offices (Atlanta, The Hague, and Moscow), ensuring secure and consistent identity management.",
-            "Developed and implemented a standardised laptop imaging and deployment framework, reducing system rollout time from one day to under four hours, and accelerating employee onboarding.",
-            "Consolidated decentralized PST-based mail systems into a centralised Microsoft Exchange environment, improving data governance, strengthening compliance, and cutting restore times by 60%.",
-            "Deployed and configured VOIP and softphone solutions across multiple sites, enhancing communication reliability and lowering telecom costs by 30%.",
-            "Automated patching, endpoint monitoring, and system updates using Kaseya achieve over 95% patch compliance, reduce vulnerabilities, and reclaim more than 10 hours per week in manual IT labour."
-          ]
-        }
-      ];
-
-      // --- CONTEXT ---
-      const ThemeContext = createContext();
-
-      function ThemeProvider({ children }) {
-        const [theme, setTheme] = useState(() => {
-          if (typeof window !== 'undefined' && localStorage.getItem('theme')) {
-            return localStorage.getItem('theme');
-          }
-          return 'system';
-        });
-
-        useEffect(() => {
-          const root = window.document.documentElement;
-          root.classList.remove('light', 'dark');
-
-          if (theme === 'system') {
-            const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            root.classList.add(systemTheme);
-            localStorage.removeItem('theme');
-          } else {
-            root.classList.add(theme);
-            localStorage.setItem('theme', theme);
-          }
-        }, [theme]);
-
-        return (
-          <ThemeContext.Provider value={{ theme, setTheme }}>
-            {children}
-          </ThemeContext.Provider>
-        );
-      }
-
-      function useTheme() {
-        return useContext(ThemeContext);
-      }
-
-      // --- COMPONENTS ---
-
-      const ThemeToggle = () => {
-        const { theme, setTheme } = useTheme();
-        return (
-          <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-900 rounded-full border border-slate-200 dark:border-slate-800">
-            {['light', 'dark', 'system'].map(mode => (
-              <button
-                key={mode}
-                onClick={() => setTheme(mode)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
-                  theme === mode
-                    ? 'bg-white dark:bg-slate-800 text-azure-600 dark:text-azure-400 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                }`}
-              >
-                {mode === 'light' && <Icons.Sun size={14} />}
-                {mode === 'dark' && <Icons.Moon size={14} />}
-                {mode === 'system' && <Icons.Monitor size={14} />}
-                <span className="hidden sm:inline capitalize">{mode === 'system' ? 'Auto' : mode}</span>
-              </button>
-            ))}
+        <div class="term" id="term">
+          <div class="term-bar">
+            <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="term-title">Windows PowerShell — chris@munn</span>
+            <span class="term-size" aria-hidden="true">80×24</span>
           </div>
-        );
-      };
 
-      const KonamiEasterEgg = () => {
-        const [isActive, setIsActive] = useState(false);
-        const [sequence, setSequence] = useState([]);
-        const canvasRef = useRef(null);
-        const audioRef = useRef(null);
-
-        const KONAMI_CODE = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
-
-        useEffect(() => {
-          const handleKeyDown = (e) => {
-            const key = e.key.toLowerCase();
-            setSequence(prev => {
-              const newSeq = [...prev, key].slice(-10);
-              
-              if (newSeq.length === KONAMI_CODE.length && newSeq.every((val, index) => val === KONAMI_CODE[index])) {
-                setIsActive(true);
-                return [];
-              }
-              return newSeq;
-            });
-          };
-
-          window.addEventListener('keydown', handleKeyDown);
-          return () => window.removeEventListener('keydown', handleKeyDown);
-        }, []);
-
-        useEffect(() => {
-          if (!isActive) return;
-
-          // Play Audio
-          if (!audioRef.current) {
-              audioRef.current = new Audio('the-return-of-the-8-bit-era-301292.mp3');
-              audioRef.current.volume = 0.5;
-          }
-          audioRef.current.currentTime = 0;
-          audioRef.current.play().catch(e => console.log('Audio blocked:', e));
-
-          // Matrix Rain Effect
-          const canvas = canvasRef.current;
-          if (!canvas) return;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) return;
-
-          let width = window.innerWidth;
-          let height = window.innerHeight;
-          canvas.width = width;
-          canvas.height = height;
-
-          const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*";
-          const fontSize = 16;
-          const columns = Math.ceil(width / fontSize);
-          const drops = new Array(columns).fill(0).map(() => Math.random() * -100);
-
-          const drawMatrix = () => {
-            if(!isActive) return;
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
-            ctx.fillRect(0, 0, width, height);
-
-            ctx.fillStyle = '#0F0';
-            ctx.font = `${fontSize}px monospace`;
-
-            for (let i = 0; i < drops.length; i++) {
-              const text = chars[Math.floor(Math.random() * chars.length)];
-              ctx.fillText(text, i * fontSize, drops[i] * fontSize);
-
-              if (drops[i] * fontSize > height && Math.random() > 0.975) {
-                drops[i] = 0;
-              }
-              drops[i]++;
-            }
-          };
-
-          const interval = setInterval(drawMatrix, 33);
-
-          // Bouncing Controllers Physics
-          const iconsContainer = document.getElementById('bouncing-icons-layer');
-          if (iconsContainer) {
-              // Clear previous
-              iconsContainer.innerHTML = '';
-              
-              const icons = [];
-              const iconSize = 64;
-              
-              for(let i=0; i<15; i++) {
-                  const el = document.createElement('div');
-                  // Removed 'animate-spin-slow' to prevent CSS transform conflict
-                  el.className = 'absolute select-none';
-                  // Important: Start at 0,0 relative, moved by transform
-                  el.style.left = '0px';
-                  el.style.top = '0px';
-                  el.style.fontSize = `${iconSize}px`;
-                  el.style.lineHeight = '1';
-                  el.style.willChange = 'transform';
-                  
-                  // Randomly pick an emoji
-                  el.innerText = i % 2 === 0 ? '🕹️' : '🎮';
-                  
-                  iconsContainer.appendChild(el);
-                  
-                  // Ensure they spawn well within bounds
-                  const safeWidth = width - iconSize;
-                  const safeHeight = height - iconSize;
-
-                  icons.push({
-                      el,
-                      x: Math.random() * safeWidth,
-                      y: Math.random() * safeHeight,
-                      // Slower velocity: Another 50% reduction -> (0.6 to 1.8 range)
-                      vx: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.2), 
-                      vy: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.2),
-                      rot: Math.random() * 360,
-                      vrot: (Math.random() - 0.5) * 1.2 // Slower rotation
-                  });
-              }
-
-              const animateIcons = () => {
-                  if(!isActive) return;
-                  
-                  const safeWidth = window.innerWidth - iconSize;
-                  const safeHeight = window.innerHeight - iconSize;
-
-                  icons.forEach(icon => {
-                      icon.x += icon.vx;
-                      icon.y += icon.vy;
-                      icon.rot += icon.vrot;
-
-                      // Bounce Logic
-                      if(icon.x <= 0) {
-                          icon.x = 0;
-                          icon.vx *= -1;
-                      } else if (icon.x >= safeWidth) {
-                          icon.x = safeWidth;
-                          icon.vx *= -1;
-                      }
-
-                      if(icon.y <= 0) {
-                        icon.y = 0;
-                        icon.vy *= -1;
-                      } else if (icon.y >= safeHeight) {
-                        icon.y = safeHeight;
-                        icon.vy *= -1;
-                      }
-
-                      icon.el.style.transform = `translate(${icon.x}px, ${icon.y}px) rotate(${icon.rot}deg)`;
-                  });
-                  requestAnimationFrame(animateIcons);
-              };
-              requestAnimationFrame(animateIcons);
-          }
-
-          // Auto close
-          const timeout = setTimeout(() => {
-              setIsActive(false);
-              if(audioRef.current) {
-                  audioRef.current.pause();
-                  audioRef.current.currentTime = 0;
-              }
-          }, 8000);
-
-          const handleEsc = (e) => {
-              if(e.key === 'Escape') {
-                  setIsActive(false);
-                  if(audioRef.current) {
-                      audioRef.current.pause();
-                      audioRef.current.currentTime = 0;
-                  }
-              }
-          };
-          window.addEventListener('keydown', handleEsc);
-
-          return () => {
-              clearInterval(interval);
-              clearTimeout(timeout);
-              window.removeEventListener('keydown', handleEsc);
-          };
-        }, [isActive]);
-
-        return (
-          <React.Fragment>
-            {isActive && (
-                <div className="fixed inset-0 z-[100] bg-black overflow-hidden">
-                    <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-50" />
-                    <div id="bouncing-icons-layer" className="absolute inset-0 pointer-events-none" />
-                    <div className="absolute bottom-10 left-1/2 -translate-x-1/2 text-green-500 font-mono text-sm bg-black/80 px-4 py-2 rounded border border-green-500/50">
-                        CHEAT CODE ACTIVATED | PRESS ESC TO EXIT
-                    </div>
-                </div>
-            )}
-          </React.Fragment>
-        );
-      };
-
-      const Header = () => {
-        const [isScrolled, setIsScrolled] = useState(false);
-        useEffect(() => {
-          const handleScroll = () => setIsScrolled(window.scrollY > 20);
-          window.addEventListener('scroll', handleScroll);
-          return () => window.removeEventListener('scroll', handleScroll);
-        }, []);
-
-        return (
-          <header className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${isScrolled ? 'bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 py-3' : 'bg-transparent py-5'}`}>
-            <div className="max-w-6xl mx-auto px-6 flex justify-end items-center">
-              <ThemeToggle />
-            </div>
-          </header>
-        );
-      };
-
-      const Hero = () => {
-        const [consoleLines, setConsoleLines] = useState([]);
-        const [currentTypingLine, setCurrentTypingLine] = useState('');
-        const [isCursorVisible, setIsCursorVisible] = useState(true);
-        const timeoutRef = useRef(null);
-        const consoleContainerRef = useRef(null);
-
-        useEffect(() => {
-          // Auto-scroll to bottom using scrollHeight on the container
-          if (consoleContainerRef.current) {
-            consoleContainerRef.current.scrollTop = consoleContainerRef.current.scrollHeight;
-          }
-        }, [consoleLines, currentTypingLine]);
-
-        useEffect(() => {
-          const scriptSteps = [
-            { text: 'Invoke-JobSearch -Role "Systems Administrator","Cloud Engineer","Systems Engineer" `', isCommand: true },
-            { text: '-Location "M25 Zone" -Contract "Full-Time" -Mode "Onsite","Hybrid","Remote"', isCommand: true, prompt: ">> " },
-            { text: " ", isCommand: false },
-            { text: "[INFO] Scanning UK job boards: Reed, Indeed, CWJobs, LinkedIn, TotalJobs", isCommand: false, className: "text-sky-400" },
-            { text: "[INFO] Applying filters: Role=SysAdmin/Cloud/Systems | Location=M25 | Contract=Full-Time", isCommand: false, className: "text-sky-400" },
-            { text: "[INFO] Accepted work modes: Onsite, Hybrid, Remote", isCommand: false, className: "text-sky-400" },
-            { text: " ", isCommand: false },
-            { text: "[PROCESS] Matching candidate profile against requirements...", isCommand: false, className: "text-yellow-400" },
-            { text: "[PROCESS] Validating skills: Automation ✔ | Cloud Infrastructure ✔ | PowerShell Expertise ✔ | Troubleshooting ✔", isCommand: false, className: "text-yellow-400" },
-            { text: "[PROCESS] Cross-checking availability: Immediate ✔ | Flexible Work Modes ✔ | Security-First Mindset ✔", isCommand: false, className: "text-yellow-400" },
-            { text: " ", isCommand: false },
-            { text: "------------------------------------------------------------", isCommand: false, className: "text-slate-500" },
-            { text: " STATUS: IDEAL CANDIDATE FOUND", isCommand: false, className: "text-green-400 font-bold" },
-            { text: "------------------------------------------------------------", isCommand: false, className: "text-slate-500" },
-            { text: " Candidate: Christopher Munn", isCommand: false },
-            { text: " Location: London (M25 Zone)", isCommand: false },
-            { text: " Roles: Systems Administrator | Cloud Engineer | Systems Engineer", isCommand: false },
-            { text: " Work Modes: Onsite | Hybrid | Remote", isCommand: false },
-            { text: " Availability: Full-Time", isCommand: false },
-            { text: " Specialization: Automation, Infrastructure, Cloud, Modular Tooling", isCommand: false },
-            { text: "------------------------------------------------------------", isCommand: false, className: "text-slate-500" },
-            { text: " ", isCommand: false },
-            { text: "[RESULT] Candidate profile matches 100% of recruiter requirements.", isCommand: false, className: "text-green-400" },
-            { text: "[HINT] Use 'Start-Interview' to initiate next steps.", isCommand: false, className: "text-purple-400" },
-            { text: "[NOTE] Portfolio optimized for IT Directors & Recruitment Managers.", isCommand: false, className: "text-blue-400" },
-            { text: " ", isCommand: false },
-            { text: 'Write-Output "Recruiter alignment complete. Candidate ready for hire."', isCommand: true },
-            { text: "Recruiter alignment complete. Candidate ready for hire.", isCommand: false },
-          ];
-
-          let stepIndex = 0;
-          let charIndex = 0;
-
-          const typeCharacter = () => {
-            if (stepIndex >= scriptSteps.length) {
-              timeoutRef.current = window.setTimeout(() => {
-                setConsoleLines([]);
-                setCurrentTypingLine('');
-                stepIndex = 0;
-                charIndex = 0;
-                typeCharacter();
-              }, 8000);
-              return;
-            }
-
-            const currentStep = scriptSteps[stepIndex];
-            const prompt = currentStep.prompt || "PS C:\\Users\\Chris> ";
-
-            if (currentStep.isCommand) {
-              if (charIndex === 0) setCurrentTypingLine(prompt);
-              if (charIndex < currentStep.text.length) {
-                setCurrentTypingLine(prev => prev + currentStep.text.charAt(charIndex));
-                charIndex++;
-                timeoutRef.current = window.setTimeout(typeCharacter, 20 + Math.random() * 40);
-              } else {
-                setConsoleLines(prev => [...prev, prompt + currentStep.text]);
-                setCurrentTypingLine('');
-                charIndex = 0;
-                stepIndex++;
-                timeoutRef.current = window.setTimeout(typeCharacter, 200);
-              }
-            } else {
-              const lineContent = currentStep.className 
-                ? `<span class="${currentStep.className}">${currentStep.text}</span>`
-                : currentStep.text;
-              setConsoleLines(prev => [...prev, lineContent]);
-              stepIndex++;
-              timeoutRef.current = window.setTimeout(typeCharacter, 150);
-            }
-          };
-
-          typeCharacter();
-          const cursorInterval = setInterval(() => setIsCursorVisible(v => !v), 500);
-          return () => {
-            if (timeoutRef.current) clearTimeout(timeoutRef.current);
-            clearInterval(cursorInterval);
-          };
-        }, []);
-
-        return (
-          <section id="home" className="relative pt-32 pb-20 md:pt-48 md:pb-32 px-6 overflow-hidden min-h-[90vh] flex items-center bg-slate-50 dark:bg-slate-950 transition-colors duration-300 scroll-mt-32">
-            <div className="absolute top-0 left-0 w-full h-full overflow-hidden -z-10 opacity-20 pointer-events-none">
-              <div className="absolute top-[-10%] right-[-5%] w-96 h-96 bg-azure-400 dark:bg-azure-600 rounded-full blur-[100px]" />
-              <div className="absolute bottom-[10%] left-[-10%] w-72 h-72 bg-purple-400 dark:bg-purple-600 rounded-full blur-[100px]" />
-            </div>
-
-            <div className="max-w-6xl mx-auto w-full">
-              <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-12">
-                <div className="space-y-8 max-w-2xl">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-azure-100 dark:bg-azure-500/10 border border-azure-200 dark:border-azure-500/20 text-azure-700 dark:text-azure-400 text-sm font-medium">
-                    <Icons.Terminal size={14} />
-                    <span>Systems & Cloud Consultant</span>
-                  </div>
-                  
-                  <h1 className="text-5xl md:text-7xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
-                    Christopher <br />
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-azure-600 to-indigo-600 dark:from-azure-400 dark:to-indigo-400">Munn</span>
-                  </h1>
-
-                  <p className="text-xl text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
-                    Specialising in Automation, Security, and Hybrid Cloud Transformation. 
-                    Microsoft Certified Professional with over 15 years of architecting resilient infrastructures.
-                  </p>
-
-                  <div className="pt-6 border-t border-slate-200 dark:border-slate-800">
-                    <div className="flex flex-col gap-4">
-                      <div className="flex flex-wrap items-center gap-4 md:gap-6">
-                        <a href={`mailto:${CONTACT_INFO.email}`} className="group flex items-center gap-3 text-slate-600 dark:text-slate-300 hover:text-azure-600 dark:hover:text-white transition-colors">
-                          <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 group-hover:border-azure-500/50 shadow-sm transition-all">
-                            <Icons.Mail size={18} className="text-azure-600 dark:text-azure-500" />
-                          </div>
-                          <span className="text-base font-medium">{CONTACT_INFO.email}</span>
-                        </a>
-                        <a href={`tel:${CONTACT_INFO.phone}`} className="group flex items-center gap-3 text-slate-600 dark:text-slate-300 hover:text-azure-600 dark:hover:text-white transition-colors">
-                          <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 group-hover:border-azure-500/50 shadow-sm transition-all">
-                            <Icons.Phone size={18} className="text-azure-600 dark:text-azure-500" />
-                          </div>
-                          <span className="text-base font-medium">{CONTACT_INFO.phone}</span>
-                        </a>
-                      </div>
-                      
-                      <div className="flex flex-wrap items-center gap-4 md:gap-6">
-                        <a href={CONTACT_INFO.linkedin} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 text-slate-600 dark:text-slate-300 hover:text-azure-600 dark:hover:text-white transition-colors">
-                          <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 group-hover:border-azure-500/50 shadow-sm transition-all">
-                            <Icons.Linkedin size={18} className="text-azure-600 dark:text-azure-500" />
-                          </div>
-                          <span className="text-base font-medium">LinkedIn</span>
-                        </a>
-                        <a href={CONTACT_INFO.github} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3 text-slate-600 dark:text-slate-300 hover:text-azure-600 dark:hover:text-white transition-colors">
-                          <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 group-hover:border-azure-500/50 shadow-sm transition-all">
-                            <Icons.Github size={18} className="text-azure-600 dark:text-azure-500" />
-                          </div>
-                          <span className="text-base font-medium">GitHub</span>
-                        </a>
-                        <div className="flex items-center gap-3 text-slate-600 dark:text-slate-300">
-                          <div className="p-2 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm">
-                            <Icons.MapPin size={18} className="text-azure-600 dark:text-azure-500" />
-                          </div>
-                          <span className="text-base font-medium">{CONTACT_INFO.location}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="w-full lg:w-[600px] relative mt-8 lg:mt-0">
-                  <div className="rounded-lg overflow-hidden shadow-2xl border border-slate-300 dark:border-slate-700 bg-[#012456] font-mono text-sm leading-6 transform transition-transform hover:scale-[1.01] duration-300">
-                    <div className="bg-slate-200 dark:bg-white text-slate-900 dark:text-black px-3 py-2 flex justify-between items-center text-xs font-sans select-none border-b border-slate-300">
-                      <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 bg-blue-600 dark:bg-blue-500 rounded-sm" />
-                        <span className="font-semibold">Administrator: Windows PowerShell</span>
-                      </div>
-                      <div className="flex gap-2">
-                         <div className="w-3 h-3 border border-slate-400"></div>
-                         <div className="w-3 h-3 border border-slate-400"></div>
-                         <div className="w-3 h-3 border border-slate-400 bg-red-400"></div>
-                      </div>
-                    </div>
-                    <div ref={consoleContainerRef} className="p-4 h-[420px] overflow-y-auto text-gray-100 scrollbar-hide bg-[#012456]">
-                      <div className="mb-2">Windows PowerShell<br/>Copyright (C) Microsoft Corporation. All rights reserved.</div>
-                      {consoleLines.map((line, idx) => (
-                        <div key={idx} className="whitespace-pre-wrap break-words min-h-[1em]" dangerouslySetInnerHTML={{ __html: line }} />
-                      ))}
-                      <div className="whitespace-pre-wrap break-words min-h-[1.5em]">
-                        {currentTypingLine}
-                        {isCursorVisible && <span className="inline-block w-2.5 h-4 bg-gray-100 align-middle ml-0.5"></span>}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="absolute -bottom-6 -right-6 -z-10 text-slate-300/50 dark:text-slate-800/20">
-                    <Icons.Terminal size={200} />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        );
-      };
-
-      const Summary = () => (
-        <section id="summary" className="py-20 bg-slate-100 dark:bg-slate-900/50 transition-colors duration-300 scroll-mt-32">
-          <div className="max-w-4xl mx-auto px-6 text-center">
-            <div className="inline-flex items-center justify-center p-3 bg-azure-500/10 rounded-full mb-6">
-              <Icons.UserCheck className="text-azure-600 dark:text-azure-500" size={24} />
-            </div>
-            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-8">Professional Summary</h2>
-            <p className="text-lg text-slate-600 dark:text-slate-400 leading-relaxed text-justify md:text-center">{SUMMARY}</p>
+          <div class="term-out" id="term-out" role="log" aria-live="polite" aria-label="PowerShell output" tabindex="0">
+            <div class="ln t-dim">Windows PowerShell</div>
+            <div class="ln t-dim">Copyright (C) Microsoft Corporation. All rights reserved.</div>
+            <div class="ln t-blank"></div>
+            <div class="ln"><span class="t-prompt">PS C:\Users\chris&gt;</span> <span class="t-cmd">Get-Identity</span></div>
+            <div class="ln">christopher munn</div>
+            <div class="ln t-dim">microsoft infrastructure &amp; identity administrator / london, uk</div>
+            <div class="ln t-blank"></div>
+            <div class="ln"><span class="t-prompt">PS C:\Users\chris&gt;</span> <span class="t-cmd">Get-Content .\focus.txt</span></div>
+            <div class="ln">Sixteen years in Microsoft infrastructure, with recent focus on</div>
+            <div class="ln">Azure, Entra ID and Microsoft 365.</div>
+            <div class="ln t-blank"></div>
+            <div class="ln t-dim">Type <span class="t-ok">Get-Help</span> to see the cmdlets, aliases and pipeline examples.</div>
           </div>
-        </section>
-      );
 
-      const Skills = () => (
-        <section id="skills" className="py-20 px-6 max-w-6xl mx-auto bg-slate-50 dark:bg-slate-950 transition-colors duration-300 scroll-mt-32">
-          <div className="mb-12">
-            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">Technical Expertise</h2>
-            <div className="h-1 w-20 bg-azure-500 rounded-full" />
+          <div class="term-row">
+            <span class="term-prompt" aria-hidden="true">PS C:\Users\chris&gt;</span>
+            <input
+              id="term-input"
+              type="text"
+              class="term-input"
+              aria-label="PowerShell command"
+              placeholder="Get-Help"
+              autocomplete="off"
+              autocapitalize="off"
+              enterkeyhint="go"
+              spellcheck="false">
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {SKILLS.map((skill, index) => (
-              <div key={index} className="group flex items-start gap-4 p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-azure-500/50 transition-all hover:shadow-lg hover:shadow-azure-500/5">
-                <div className="mt-1">
-                  <Icons.CheckCircle2 size={20} className="text-azure-600 dark:text-azure-500 group-hover:text-azure-500 dark:group-hover:text-azure-400 transition-colors" />
-                </div>
-                <span className="font-medium text-slate-700 dark:text-slate-200 group-hover:text-azure-700 dark:group-hover:text-white transition-colors">{skill}</span>
-              </div>
-            ))}
+
+          <div class="term-foot">
+            <span class="foot-label">quick_cmds:</span>
+            <button class="chip" type="button" data-cmd="Get-Certification">Get-Certification</button>
+            <button class="chip" type="button" data-cmd="Get-Experience">Get-Experience</button>
+            <button class="chip" type="button" data-cmd="Get-Project">Get-Project</button>
+            <button class="chip" type="button" data-cmd="Get-Contact">Get-Contact</button>
+            <button class="chip" type="button" data-cmd="Clear-Host">Clear-Host</button>
           </div>
-        </section>
-      );
+        </div>
+      </div>
 
-      const Projects = () => (
-        <section id="projects" className="py-20 px-6 max-w-6xl mx-auto bg-slate-50 dark:bg-slate-950 transition-colors duration-300 scroll-mt-32">
-          <div className="mb-12">
-            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">Featured Projects</h2>
-            <div className="h-1 w-20 bg-azure-500 rounded-full mb-6" />
-            <p className="text-slate-600 dark:text-slate-400 max-w-2xl">A selection of automation tools, scripts, and dashboards developed to solve real-world infrastructure challenges.</p>
+      <!-- profile -->
+      <aside class="pcard" aria-label="Profile">
+        <div class="pcard-head">
+          <div class="avatar">
+            <img src="headshot-320.jpg" alt="Christopher Munn" width="50" height="50" decoding="async">
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {PROJECTS.map((project) => (
-              <div key={project.id} className="group flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden hover:border-azure-500/50 hover:shadow-xl hover:shadow-azure-500/10 transition-all duration-300">
-                <div className="p-6 flex-1 flex flex-col">
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="p-2 bg-slate-100 dark:bg-slate-950 rounded-lg text-azure-600 dark:text-azure-500">
-                      <Icons.Code2 size={24} />
-                    </div>
-                    <a href={project.url} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors">
-                      <Icons.ExternalLink size={20} />
-                    </a>
-                  </div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3 group-hover:text-azure-600 dark:group-hover:text-azure-400 transition-colors">{project.name}</h3>
-                  <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-6 flex-1">{project.description}</p>
-                  <div className="flex flex-wrap gap-2 mt-auto">
-                    {project.tags.map(tag => (
-                      <span key={tag} className="text-xs font-medium px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">{tag}</span>
-                    ))}
-                  </div>
-                </div>
-                <a href={project.url} target="_blank" rel="noopener noreferrer" className="bg-slate-50 dark:bg-slate-950/50 px-6 py-3 text-sm font-medium text-azure-600 dark:text-azure-500 flex items-center gap-2 hover:bg-azure-600 hover:text-white dark:hover:bg-azure-500 dark:hover:text-white transition-colors justify-center border-t border-slate-200 dark:border-slate-800">
-                  <Icons.Github size={16} /> View Code on GitHub
-                </a>
-              </div>
-            ))}
+          <div>
+            <p class="pname">christopher munn</p>
+            <p class="pstatus"><span class="dot" aria-hidden="true"></span> open to work</p>
           </div>
-        </section>
-      );
+        </div>
 
-      const Experience = () => (
-        <section id="experience" className="py-20 bg-slate-100 dark:bg-slate-900/30 transition-colors duration-300 scroll-mt-32">
-          <div className="max-w-5xl mx-auto px-6">
-            <div className="mb-16">
-              <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">Work History</h2>
-              <div className="h-1 w-20 bg-azure-500 rounded-full" />
-            </div>
-            <div className="space-y-12 relative">
-              <div className="absolute left-4 md:left-8 top-0 bottom-0 w-0.5 bg-slate-300 dark:bg-slate-800" />
-              {WORK_HISTORY.map((job) => (
-                <div key={job.id} className="relative pl-12 md:pl-20">
-                  <div className="absolute left-[9px] md:left-[25px] top-6 w-4 h-4 rounded-full bg-slate-100 dark:bg-slate-950 border-2 border-azure-500 z-10" />
-                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 md:p-8 hover:border-azure-200 dark:hover:border-slate-700 transition-colors shadow-sm">
-                    <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-6">
-                      <div>
-                        <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">{job.role}</h3>
-                        <div className="flex items-center gap-2 text-azure-600 dark:text-azure-400 font-medium text-lg">
-                          <Icons.Briefcase size={18} /> {job.company}
-                        </div>
-                      </div>
-                      <div className="flex flex-col items-start md:items-end gap-2 text-sm text-slate-500 dark:text-slate-400">
-                        <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-950 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-800">
-                          <Icons.Calendar size={14} /> <span>{job.startDate} - {job.endDate}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Icons.MapPin size={14} /> <span>{job.location}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <ul className="space-y-4">
-                      {job.description.map((point, idx) => (
-                        <li key={idx} className="flex items-start gap-3 text-slate-700 dark:text-slate-300 leading-relaxed">
-                          <span className="mt-2 w-1.5 h-1.5 bg-azure-600 dark:bg-azure-600 rounded-full flex-shrink-0" />
-                          <span>{point}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ))}
-            </div>
+        <dl class="kv">
+          <dt>role</dt><dd>infrastructure &amp; identity</dd>
+          <dt>exp</dt><dd>16 years</dd>
+          <dt>focus</dt><dd>entra id · azure · m365</dd>
+          <dt>certs</dt><dd>az-104 · sc-900 · ms-900 · az-900</dd>
+          <dt>loc</dt><dd>london w11 · hybrid · remote</dd>
+          <dt>tel</dt><dd><a href="tel:+447715961218">0771 596 1218</a></dd>
+          <dt>mail</dt><dd><a href="mailto:chris.munn@outlook.com">chris.munn@outlook.com</a></dd>
+        </dl>
+
+        <div class="pcard-links">
+          <a rel="noopener me" target="_blank" class="btn btn-sm" href="https://github.com/ChrisMunnPS">github</a>
+          <a rel="noopener me" target="_blank" class="btn btn-sm" href="https://www.linkedin.com/in/chrismunn/">linkedin</a>
+          <a class="btn btn-sm btn-ghost" href="Christopher%20Munn%20-%20CV.pdf" download data-cv>cv.pdf</a>
+        </div>
+
+        <p class="pcard-note">
+          <span class="t-dim">#</span> full uk right to work · building exam sims and pulseboard.
+        </p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ── 01 exams ─────────────────────────────────────── -->
+  <section class="sec" id="exams">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="cmd"><span class="ps">PS&gt;</span> Get-Exam -Status Live</p>
+        <h2><span class="idx">01</span>featured project <span class="h2-dash">—</span> microsoft practice exams</h2>
+        <p class="sec-note">
+          The thing I ship most, and the one people actually use: free, timed
+          Microsoft certification simulators built against official Learn objectives.
+        </p>
+      </header>
+
+      <div class="exam-panel">
+        <div class="exam-intro">
+          <p class="exam-kicker">chrismunnps.github.io/exam-sim</p>
+          <h3><span id="exam-total">18</span> exams.<br><span id="exam-live">10</span> live.<br>0 sign-ups.</h3>
+          <p class="exam-copy">
+            Full-length practice exams with real timing, domain weighting and
+            question counts. No account, no email gate, no adverts — because
+            revision should not cost anything.
+          </p>
+
+          <dl class="exam-kpis">
+            <div><dt>10</dt><dd>live now</dd></div>
+            <div><dt>8</dt><dd>in build</dd></div>
+            <div><dt>F→E</dt><dd>fundamentals to expert</dd></div>
+          </dl>
+
+          <div class="exam-cta">
+            <a rel="noopener" target="_blank" class="btn btn-primary" href="https://chrismunnps.github.io/exam-sim/">
+              open exam-sim/
+              <span aria-hidden="true">→</span>
+            </a>
+            <a rel="noopener" target="_blank" class="btn" href="https://github.com/ChrisMunnPS/AZ305Exam">source</a>
           </div>
-        </section>
-      );
+        </div>
 
-      const Certifications = () => (
-        <section className="py-20 px-6 max-w-6xl mx-auto bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
-          <div id="certifications" className="mb-20 scroll-mt-24">
-            <div className="flex items-center gap-3 mb-8">
-              <Icons.Award className="text-azure-600 dark:text-azure-500" size={28} />
-              <h2 className="text-3xl font-bold text-slate-900 dark:text-white">Certifications</h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {CERTIFICATIONS.map((cert) => (
-                <div key={cert.id} className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-azure-500/50 hover:shadow-lg hover:shadow-azure-500/10 transition-all group">
-                  <div className="flex justify-between items-start mb-4">
-                    <Icons.ShieldCheck className="text-slate-400 dark:text-slate-600 group-hover:text-azure-600 dark:group-hover:text-azure-500 transition-colors" size={24} />
-                    <span className="text-xs font-mono text-azure-700 dark:text-azure-400 bg-azure-50 dark:bg-azure-950/50 px-2 py-1 rounded border border-azure-200 dark:border-azure-500/20">{cert.code}</span>
-                  </div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2 leading-snug">{cert.name}</h3>
-                  <p className="text-sm text-slate-500">{cert.date}</p>
-                </div>
-              ))}
-            </div>
+        <div class="exam-list">
+          <div class="list-head" aria-hidden="true">
+            <span>code</span><span>exam</span><span>level</span>
           </div>
-          <div id="education" className="scroll-mt-24">
-            <div className="flex items-center gap-3 mb-8">
-              <Icons.GraduationCap className="text-purple-600 dark:text-purple-500" size={28} />
-              <h2 className="text-3xl font-bold text-slate-900 dark:text-white">Education</h2>
-            </div>
-            <div className="bg-gradient-to-r from-slate-100 to-white dark:from-slate-900 dark:to-slate-900/50 border border-slate-200 dark:border-slate-800 p-8 rounded-2xl relative overflow-hidden max-w-3xl">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-purple-600/5 dark:bg-purple-600/10 rounded-full blur-[60px] -mr-20 -mt-20 pointer-events-none" />
-              <div className="relative z-10">
-                <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">University of Maine, Orono</h3>
-                <div className="flex items-center gap-3 text-purple-600 dark:text-purple-400 mb-6">
-                  <span className="font-semibold text-lg">Finance</span>
-                </div>
-                <p className="text-slate-600 dark:text-slate-400 italic border-t border-slate-200 dark:border-slate-800 pt-6">"Transitioned into IT career via certifications and enterprise experience."</p>
-              </div>
-            </div>
+          <ul>
+            <li><a rel="noopener" target="_blank" href="https://chrismunnps.github.io/exam-sim/az-900"><span class="code">AZ-900</span><span class="name">Azure Fundamentals</span><span class="lvl">fund</span><span class="go" aria-hidden="true">→</span></a></li>
+            <li><a rel="noopener" target="_blank" href="https://chrismunnps.github.io/exam-sim/ab-900"><span class="code">AB-900</span><span class="name">M365 &amp; AI Administration</span><span class="lvl">fund</span><span class="go" aria-hidden="true">→</span></a></li>
+            <li><a rel="noopener" target="_blank" href="https://chrismunnps.github.io/exam-sim/sc-900"><span class="code">SC-900</span><span class="name">Security, Compliance &amp; Identity</span><span class="lvl">fund</span><span class="go" aria-hidden="true">→</span></a></li>
+            <li><a rel="noopener" target="_blank" href="https://chrismunnps.github.io/exam-sim/ai-901"><span class="code">AI-901</span><span class="name">Azure AI Fundamentals</span><span class="lvl">fund</span><span class="go" aria-hidden="true">→</span></a></li>
+            <li><a rel="noopener" target="_blank" href="https://chrismunnps.github.io/exam-sim/az-104"><span class="code">AZ-104</span><span class="name">Azure Administrator</span><span class="lvl assoc">assoc</span><span class="go" aria-hidden="true">→</span></a></li>
+            <li><a rel="noopener" target="_blank" href="https://chrismunnps.github.io/exam-sim/az-802"><span class="code">AZ-802</span><span class="name">Windows Server Hybrid Admin</span><span class="lvl assoc">assoc</span><span class="go" aria-hidden="true">→</span></a></li>
+            <li><a rel="noopener" target="_blank" href="https://chrismunnps.github.io/exam-sim/sc-200"><span class="code">SC-200</span><span class="name">Security Operations Analyst</span><span class="lvl assoc">assoc</span><span class="go" aria-hidden="true">→</span></a></li>
+            <li><a rel="noopener" target="_blank" href="https://chrismunnps.github.io/exam-sim/sc-300"><span class="code">SC-300</span><span class="name">Identity &amp; Access Administrator</span><span class="lvl assoc">assoc</span><span class="go" aria-hidden="true">→</span></a></li>
+            <li><a rel="noopener" target="_blank" href="https://chrismunnps.github.io/exam-sim/md-102"><span class="code">MD-102</span><span class="name">Endpoint Administrator</span><span class="lvl assoc">assoc</span><span class="go" aria-hidden="true">→</span></a></li>
+            <li><a rel="noopener" target="_blank" href="https://chrismunnps.github.io/exam-sim/az-305"><span class="code">AZ-305</span><span class="name">Azure Infrastructure Design</span><span class="lvl exp">expert</span><span class="go" aria-hidden="true">→</span></a></li>
+          </ul>
+          <p class="exam-more">
+            <span class="t-dim"># in build:</span> <span id="exam-build">DP-900 · AI-200 · SC-500 · DP-700 · AB-650 · DP-600 · SC-100 · AZ-401</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 02 impact ────────────────────────────────────── -->
+  <section class="sec" id="impact">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="cmd"><span class="ps">PS&gt;</span> Get-Impact</p>
+        <h2><span class="idx">02</span>impact</h2>
+        <p class="sec-note">Five results I can put a number against, all from the CV. Everything else was maintenance.</p>
+      </header>
+
+      <ul class="impact">
+        <li>
+          <span class="metric">500+</span>
+          <div>
+            <p class="impact-title">users migrated with zero unplanned downtime</p>
+            <p class="impact-body">Exchange 2010 → 2019 hybrid migration with per-mailbox cutover windows, tested rollback, and 20% lower annual maintenance cost.</p>
           </div>
-        </section>
-      );
-
-      const Location = () => {
-        const { theme } = useTheme();
-        const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        return (
-          <section id="location" className="py-20 bg-slate-100 dark:bg-slate-950 transition-colors duration-300 scroll-mt-32">
-            <div className="max-w-4xl mx-auto px-6 text-center">
-              <div className="mb-10">
-                <div className="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 rounded-full border border-slate-200 dark:border-slate-800 text-azure-600 dark:text-azure-400 mb-4 shadow-sm">
-                  <Icons.MapPin size={18} />
-                  <span className="font-medium">Based in London, UK</span>
-                </div>
-                <h2 className="text-3xl font-bold text-slate-900 dark:text-white">Location</h2>
-              </div>
-              <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl bg-white dark:bg-slate-900">
-                <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d9932.15085201684!2d-0.21682732187939524!3d51.51252410312404!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x48760fc32a49608d%3A0xd937f28d18323e44!2sLondon%20W11!5e0!3m2!1sen!2suk!4v1764086784198!5m2!1sen!2suk" width="100%" height="450" style={{ border: 0, filter: isDark ? 'invert(90%) hue-rotate(180deg)' : 'none' }} allowFullScreen={true} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="transition-all duration-300"></iframe>
-              </div>
-            </div>
-          </section>
-        );
-      };
-
-      const Footer = () => (
-        <footer className="py-12 border-t border-slate-200 dark:border-slate-900 bg-white dark:bg-slate-950 text-center transition-colors duration-300">
-          <div className="flex justify-center gap-6 mb-8">
-            <a href={CONTACT_INFO.github} className="p-3 bg-slate-100 dark:bg-slate-900 rounded-full text-slate-500 dark:text-slate-400 hover:text-white hover:bg-azure-600 dark:hover:bg-azure-600 transition-all border border-slate-200 dark:border-slate-800"><Icons.Github size={20} /></a>
-            <a href={CONTACT_INFO.linkedin} className="p-3 bg-slate-100 dark:bg-slate-900 rounded-full text-slate-500 dark:text-slate-400 hover:text-white hover:bg-azure-600 dark:hover:bg-azure-600 transition-all border border-slate-200 dark:border-slate-800"><Icons.Linkedin size={20} /></a>
+        </li>
+        <li>
+          <span class="metric">30%</span>
+          <div>
+            <p class="impact-title">more virtual machine density</p>
+            <p class="impact-body">VMware vSphere and Hyper-V 6.x → 7.x modernisation, with host failure rates down 20% at the same time.</p>
           </div>
-          <p className="text-slate-500 dark:text-slate-600 text-sm mb-6">© {new Date().getFullYear()} Christopher Munn. Built with React & Tailwind.</p>
-          
-          <div className="flex flex-col items-center mt-8 cursor-help group">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-azure-500 dark:hover:border-azure-500 transition-colors">
-                <Icons.Gamepad2 size={18} className="text-slate-600 dark:text-slate-400 group-hover:text-azure-600 dark:group-hover:text-azure-400 transition-colors" />
-                <span className="text-xs uppercase tracking-widest text-slate-600 dark:text-slate-400 font-bold group-hover:text-azure-600 dark:group-hover:text-azure-400 transition-colors">
-                    Try the Konami Code
-                </span>
-            </div>
+        </li>
+        <li>
+          <span class="metric">4h</span>
+          <div>
+            <p class="impact-title">tested recovery window, not a theoretical one</p>
+            <p class="impact-body">Veeam and Rapid Recovery with documented runbooks and restore drills. RTO ≤ 4 hours, RPO ≤ 15 minutes.</p>
           </div>
-        </footer>
-      );
-
-      const FloatingTray = () => {
-        const [activeSection, setActiveSection] = useState('');
-        const [showCanvas, setShowCanvas] = useState(false);
-        const canvasRef = useRef(null);
-
-        useEffect(() => {
-          const sections = ['home', 'summary', 'skills', 'projects', 'experience', 'certifications', 'education', 'location'];
-          const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => { if (entry.isIntersecting) setActiveSection(entry.target.id); });
-          }, { root: null, rootMargin: '-20% 0px -70% 0px', threshold: 0 });
-          sections.forEach(id => { const el = document.getElementById(id); if (el) observer.observe(el); });
-          return () => sections.forEach(id => { const el = document.getElementById(id); if (el) observer.unobserve(el); });
-        }, []);
-
-        // --- FIREWORKS LOGIC ---
-        useEffect(() => {
-          if (!showCanvas || !canvasRef.current) return;
-
-          const canvas = canvasRef.current;
-          const ctx = canvas.getContext('2d');
-          let animationFrameId;
-
-          const config = {
-             gravity: 0.1, airDrag: 0.98,
-             burstParticlesMin: 50, burstParticlesMax: 150,
-             particleSpeedMin: 2, particleSpeedMax: 10,
-             particleLifeMin: 40, particleLifeMax: 100,
-             trailAlpha: 0.15, 
-          };
-          
-          let width, height, dpr;
-          let rockets = [];
-          let particles = [];
-          
-          function resize() {
-            dpr = window.devicePixelRatio || 1;
-            width = window.innerWidth;
-            height = window.innerHeight;
-            canvas.width = width * dpr;
-            canvas.height = height * dpr;
-            ctx.scale(dpr, dpr);
-          }
-          
-          window.addEventListener('resize', resize);
-          resize();
-
-          const rand = (a, b) => a + Math.random() * (b - a);
-          
-          function launch(x) {
-             const y = height; 
-             const targetY = height * rand(0.15, 0.5); 
-             const travelDist = height - targetY;
-             const speed = Math.sqrt(2 * (config.gravity * 0.5) * travelDist) * 1.1; 
-
-             const angle = rand(Math.PI / 2 - 0.2, Math.PI / 2 + 0.2); 
-             
-             rockets.push({
-               x: x, y: y,
-               vx: Math.cos(angle) * speed * (Math.random() - 0.5) * 0.1, // Less horizontal spread
-               vy: -speed,
-               color: `hsl(${rand(180, 360)}, 100%, 65%)`, // Vibrant colors
-               life: rand(40, 70),
-               alpha: 1
-             });
-          }
-
-          function burst(x, y, color) {
-            const count = rand(config.burstParticlesMin, config.burstParticlesMax);
-            for (let i = 0; i < count; i++) {
-               const angle = Math.random() * Math.PI * 2;
-               const speed = rand(config.particleSpeedMin, config.particleSpeedMax);
-               particles.push({
-                 x, y,
-                 vx: Math.cos(angle) * speed,
-                 vy: Math.sin(angle) * speed,
-                 ax: 0, ay: config.gravity,
-                 drag: config.airDrag,
-                 color,
-                 life: rand(config.particleLifeMin, config.particleLifeMax),
-                 age: 0,
-                 size: rand(1.5, 3.5)
-               });
-            }
-          }
-
-          function loop() {
-             ctx.globalCompositeOperation = 'destination-out';
-             ctx.fillStyle = `rgba(0, 0, 0, ${config.trailAlpha})`;
-             ctx.fillRect(0, 0, width, height);
-             
-             ctx.globalCompositeOperation = 'lighter'; 
-
-             // Rockets
-             for (let i = rockets.length - 1; i >= 0; i--) {
-                const r = rockets[i];
-                r.x += r.vx;
-                r.y += r.vy;
-                r.vy += config.gravity * 0.5;
-                
-                ctx.fillStyle = r.color;
-                ctx.fillRect(r.x, r.y, 3, 3);
-                
-                // Explode when velocity slows down significantly
-                if (r.vy >= -1) { 
-                   burst(r.x, r.y, r.color);
-                   rockets.splice(i, 1);
-                }
-             }
-
-             // Particles
-             for (let i = particles.length - 1; i >= 0; i--) {
-                const p = particles[i];
-                p.vx *= p.drag;
-                p.vy *= p.drag;
-                p.vx += p.ax;
-                p.vy += p.ay;
-                p.x += p.vx;
-                p.y += p.vy;
-                p.age++;
-
-                const alpha = 1 - p.age / p.life;
-                ctx.fillStyle = p.color;
-                ctx.globalAlpha = alpha;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.globalAlpha = 1;
-
-                if (p.age >= p.life) particles.splice(i, 1);
-             }
-
-             animationFrameId = requestAnimationFrame(loop);
-          }
-
-          loop();
-
-          // Volley logic
-          const interval = setInterval(() => {
-             launch(rand(width * 0.2, width * 0.8));
-          }, 100);
-          
-          for(let i=0; i<5; i++) setTimeout(() => launch(rand(width * 0.3, width * 0.7)), i * 80);
-
-          return () => {
-             window.removeEventListener('resize', resize);
-             cancelAnimationFrame(animationFrameId);
-             clearInterval(interval);
-          };
-        }, [showCanvas]);
-
-        const handleDownload = () => {
-           setShowCanvas(true);
-           
-           setTimeout(() => {
-              const link = document.createElement('a');
-              link.href = 'Christopher%20Munn%20-%20CV.pdf';
-              link.download = 'Christopher Munn - CV.pdf';
-              link.target = '_blank';
-              document.body.appendChild(link);
-              link.click();
-              document.body.removeChild(link);
-           }, 3000);
-
-           setTimeout(() => {
-              setShowCanvas(false);
-           }, 5000);
-        };
-
-        const handleScroll = (e, id) => {
-          e.preventDefault();
-          const el = document.getElementById(id);
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            try { window.history.pushState(null, '', `#${id}`); } catch (err) {}
-          }
-        };
-
-        const scrollToTop = () => {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          setActiveSection('home');
-        };
-
-        const navLinks = [
-          { icon: <Icons.Home size={20} />, href: "#home", label: "Home", id: "home" },
-          { icon: <Icons.User size={20} />, href: "#summary", label: "Summary", id: "summary" },
-          { icon: <Icons.Cpu size={20} />, href: "#skills", label: "Technical Expertise", id: "skills" },
-          { icon: <Icons.Code size={20} />, href: "#projects", label: "Featured Projects", id: "projects" },
-          { icon: <Icons.Briefcase size={20} />, href: "#experience", label: "Work History", id: "experience" },
-          { icon: <Icons.Award size={20} />, href: "#certifications", label: "Certifications", id: "certifications" },
-          { icon: <Icons.GraduationCap size={20} />, href: "#education", label: "Education", id: "education" },
-          { icon: <Icons.MapPin size={20} />, href: "#location", label: "Location", id: "location" },
-        ];
-
-        const TrayItem = ({ icon, href, label, id, onClick, isButton = false, isActive = false }) => {
-          const baseClass = `pointer-events-auto p-3 rounded-full border transition-all duration-300 shadow-lg group relative flex items-center justify-center ${isActive ? 'bg-azure-600 text-white border-azure-500 scale-110' : 'bg-white/90 dark:bg-slate-900/90 backdrop-blur border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-white hover:bg-azure-600 dark:hover:bg-azure-600 hover:scale-125'}`;
-          const content = <>{icon}<span className="absolute right-full mr-3 top-1/2 -translate-y-1/2 bg-slate-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50">{label}</span></>;
-          return isButton 
-            ? <button onClick={onClick} className={baseClass} title={label}>{content}</button> 
-            : <a href={href} onClick={(e) => handleScroll(e, id)} className={baseClass} title={label}>{content}</a>;
-        };
-
-        return (
-          <>
-            {showCanvas && (
-               <div className="fixed inset-0 z-[100] animate-fade-in pointer-events-none">
-                 <div className="absolute inset-0 bg-slate-950/40"></div>
-                 <canvas ref={canvasRef} className="absolute inset-0 w-full h-full"></canvas>
-               </div>
-            )}
-            
-            <div className="fixed top-1/2 -translate-y-1/2 z-50 flex flex-col gap-3 items-center pointer-events-none right-4 lg:right-10 transition-all duration-300">
-              <div className="flex flex-col gap-3 pointer-events-auto">
-                {navLinks.map((link, idx) => ( <TrayItem key={`nav-${idx}`} {...link} isActive={activeSection === link.id} /> ))}
-              </div>
-              <div className="w-8 h-px bg-slate-300 dark:bg-slate-700 my-1 self-center" />
-              <div className="relative pointer-events-auto">
-                <button onClick={handleDownload} className="p-3 bg-azure-600/90 backdrop-blur border border-azure-400 rounded-full text-white hover:bg-azure-500 hover:scale-125 transition-all duration-300 shadow-lg shadow-azure-500/20 group relative z-10" title="Download CV">
-                  <Icons.FileText size={20} />
-                  <div className="absolute -bottom-1 -right-1 bg-white text-azure-600 rounded-full p-0.5"><Icons.Download size={10} strokeWidth={4} /></div>
-                  <span className="absolute right-full mr-3 top-1/2 -translate-y-1/2 bg-slate-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">Download CV</span>
-                </button>
-              </div>
-              <div className="w-8 h-px bg-slate-300 dark:bg-slate-700 my-1 self-center" />
-              <TrayItem icon={<Icons.ArrowUp size={20} />} onClick={scrollToTop} label="Back to Top" isButton={true} />
-            </div>
-          </>
-        );
-      };
-
-      const App = () => (
-        <ThemeProvider>
-          <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 font-sans selection:bg-azure-500/30 transition-colors duration-300">
-            <Header />
-            <FloatingTray />
-            <KonamiEasterEgg />
-            <main>
-              <Hero />
-              <Summary />
-              <Skills />
-              <Projects />
-              <Experience />
-              <Certifications />
-              <Location />
-            </main>
-            <Footer />
+        </li>
+        <li>
+          <span class="metric">40%</span>
+          <div>
+            <p class="impact-title">fewer phishing and malware incidents</p>
+            <p class="impact-body">Palo Alto XDR across the endpoint estate, paired with staff training and a faster escalation path.</p>
           </div>
-        </ThemeProvider>
-      );
+        </li>
+        <li>
+          <span class="metric">25%</span>
+          <div>
+            <p class="impact-title">better first-call resolution</p>
+            <p class="impact-body">Mentoring junior team members and owning escalation support, so fewer tickets bounced around the queue.</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
 
-      const root = ReactDOM.createRoot(document.getElementById('root'));
-      root.render(<App />);
-      
-      // Remove loading screen once React mounts
-      setTimeout(() => {
-         const loader = document.getElementById('app-loading');
-         if(loader) loader.style.display = 'none';
-      }, 500);
-    </script>
-  <script type="module" src="/index.tsx"></script>
+  <!-- ── 03 skills ────────────────────────────────────── -->
+  <section class="sec" id="skills">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="cmd"><span class="ps">PS&gt;</span> Get-Skill</p>
+        <h2><span class="idx">03</span>skills</h2>
+        <p class="sec-note">
+          The CV stack, grouped by what it actually does. Identity and access is
+          the centre of gravity; PowerShell is how it gets repeated.
+        </p>
+      </header>
+
+      <ul class="skill-rows">
+        <li><span class="sk">identity</span><p>Microsoft Entra ID · IAM · RBAC · Conditional Access · MFA · hybrid identity</p></li>
+        <li><span class="sk">directory</span><p>Active Directory Domain Services · Group Policy · user lifecycle (JML) · DNS · DHCP</p></li>
+        <li><span class="sk">cloud</span><p>Microsoft Azure · Microsoft 365 · Exchange Online · Intune · Entra ID governance</p></li>
+        <li><span class="sk">automation</span><p>PowerShell · WinRM · WMI · scheduled tasks · validation · audit-friendly tooling</p></li>
+        <li><span class="sk">platforms</span><p>Windows Server · VMware vSphere · Hyper-V · Veeam · Rapid Recovery</p></li>
+        <li><span class="sk">security</span><p>Zero Trust · Palo Alto Cortex XDR · Datto EDR · RocketCyber · network and systems security</p></li>
+        <li><span class="sk">leadership</span><p>Technical leadership · mentorship · escalation support · documentation · community knowledge sharing</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── 04 projects ──────────────────────────────────── -->
+  <section class="sec" id="projects">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="cmd"><span class="ps">PS&gt;</span> Get-Project</p>
+        <h2><span class="idx">04</span>projects</h2>
+        <p class="sec-note">Open source and MIT licensed. Built because the job needed them, kept because other admins did too.</p>
+      </header>
+
+      <h3 class="group"><span class="t-green">~/infra</span> <span class="t-dim">— powershell tooling</span></h3>
+      <ul class="rows">
+        <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/EventIDCheckerV2"><span class="no">01</span><span class="rname">Event Log Viewer v2.0</span><span class="rdesc">SOC-style triage for Windows event logs — Kerberos, Sysmon, exportable findings</span><span class="rtags">powershell · wpf · dfir</span><span class="go" aria-hidden="true">↗</span></a></li>
+        <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/AD-Health-Monitor"><span class="no">02</span><span class="rname">AD Health Monitor</span><span class="rdesc">Domain controller health, replication and Kerberos in one dashboard</span><span class="rtags">active directory · monitoring</span><span class="go" aria-hidden="true">↗</span></a></li>
+        <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/windows-11-office-365-lab-kit"><span class="no">03</span><span class="rname">Windows 11 + M365 Lab Kit</span><span class="rdesc">Reproducible hybrid lab: AD, Entra ID, Intune and Exchange Online</span><span class="rtags">intune · entra id · lab</span><span class="go" aria-hidden="true">↗</span></a></li>
+        <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/DeleteProfile"><span class="no">04</span><span class="rname">Remote Profile Manager</span><span class="rdesc">Find and remove stale user profiles across the estate, remotely</span><span class="rtags">winrm · wmi · automation</span><span class="go" aria-hidden="true">↗</span></a></li>
+        <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/WinGet-Application-Manager"><span class="no">05</span><span class="rname">WinGet App Manager</span><span class="rdesc">A GUI for WinGet that non-technical staff can actually use</span><span class="rtags">powershell · wpf · endpoint</span><span class="go" aria-hidden="true">↗</span></a></li>
+        <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/ActiveDirectory_Flag_Scanner"><span class="no">06</span><span class="rname">AD Flag Scanner</span><span class="rdesc">Audit risky account flags before an auditor does it for you</span><span class="rtags">security · audit</span><span class="go" aria-hidden="true">↗</span></a></li>
+        <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/ClearLogs"><span class="no">07</span><span class="rname">ClearLogs</span><span class="rdesc">Targeted event log cleanup with compliance guardrails</span><span class="rtags">windows · compliance</span><span class="go" aria-hidden="true">↗</span></a></li>
+        <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/GetAdapter"><span class="no">08</span><span class="rname">GetAdapter</span><span class="rdesc">Adapter and network diagnostics in one command</span><span class="rtags">networking · diagnostics</span><span class="go" aria-hidden="true">↗</span></a></li>
+      </ul>
+
+      <h3 class="group"><span class="t-green">~/apps</span> <span class="t-dim">— typescript &amp; experiments</span></h3>
+      <ul class="rows">
+        <li><a rel="noopener" target="_blank" href="https://chrismunnps.github.io/exam-sim/"><span class="no">09</span><span class="rname">Microsoft Practice Exams</span><span class="rdesc"><span id="project-exam-count">18</span> timed certification simulators, <span id="project-exam-live">10</span> live</span><span class="rtags">live site · education</span><span class="go" aria-hidden="true">↗</span></a></li>
+        <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/pulseboard"><span class="no">10</span><span class="rname">Pulseboard</span><span class="rdesc">Monitoring for Windows, Linux, homelabs and MSP estates</span><span class="rtags">typescript · in progress</span><span class="go" aria-hidden="true">↗</span></a></li>
+        <li class="game-row">
+          <span class="no">11</span>
+          <a class="rname" href="https://chrismunnps.github.io/hyperdrop/" target="_blank" rel="noopener">Hyperdrop</a>
+          <span class="rdesc">A browser take on Tetris</span>
+          <span class="rtags">game · canvas</span>
+          <span class="game-actions">
+            <a class="mini-btn play" href="https://chrismunnps.github.io/hyperdrop/" target="_blank" rel="noopener">play</a>
+            <a class="mini-btn" href="https://github.com/ChrisMunnPS/hyperdrop" target="_blank" rel="noopener">source</a>
+          </span>
+        </li>
+        <li class="game-row">
+          <span class="no">12</span>
+          <a class="rname" href="https://chrismunnps.github.io/jobvania/" target="_blank" rel="noopener">Jobvania</a>
+          <span class="rdesc">A browser game about the modern job hunt</span>
+          <span class="rtags">game · satire</span>
+          <span class="game-actions">
+            <a class="mini-btn play" href="https://chrismunnps.github.io/jobvania/" target="_blank" rel="noopener">play</a>
+            <a class="mini-btn" href="https://github.com/ChrisMunnPS/jobvania" target="_blank" rel="noopener">source</a>
+          </span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── 05 experience ────────────────────────────────── -->
+  <section class="sec" id="experience">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="cmd"><span class="ps">PS&gt;</span> Get-Experience</p>
+        <h2><span class="idx">05</span>experience</h2>
+      </header>
+
+      <ol class="jobs">
+        <li>
+          <div class="when"><span>2024-05</span><span class="arrow">→</span><span>now</span></div>
+          <div class="job">
+            <h3>Cloud &amp; Identity Upskilling / Lab Development <span class="role-tag">current</span></h3>
+            <p class="org">independent <span class="sep">/</span> london</p>
+            <ul>
+              <li>Built and maintained a production-style hybrid lab across Active Directory, Entra ID, Intune and Exchange Online to validate identity, security and management changes.</li>
+              <li>Published PowerShell automation for onboarding, offboarding and Active Directory health monitoring, removing repetitive administrative work.</li>
+              <li>Designed and ran ongoing validation of Azure governance, Conditional Access and Zero Trust controls against enterprise compliance standards.</li>
+              <li>Advised peers and small organisations on hybrid cloud migration and automation, through open-source contributions and community knowledge sharing.</li>
+              <li>Earned Azure Administrator Associate (AZ-104) and deepened IAM expertise through hands-on Entra ID, Conditional Access and Zero Trust implementation.</li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <div class="when"><span>2026-05</span><span class="arrow">→</span><span>2026-07</span></div>
+          <div class="job">
+            <h3>Cloud Engineer <span class="role-tag">contract</span></h3>
+            <p class="org">Unizen Ltd. <span class="sep">/</span> london</p>
+            <ul>
+              <li>Administered multi-tenant Entra ID and Microsoft 365 environments: user lifecycle, licensing, permissions and Conditional Access.</li>
+              <li>Delivered Tier 2 support across Microsoft infrastructure platforms, resolving escalated incidents within agreed SLAs.</li>
+              <li>Investigated endpoint security alerts with RocketCyber and Datto EDR to support rapid threat identification and remediation.</li>
+              <li>Handled account provisioning, identity management and access governance across client environments, keeping to customer security requirements.</li>
+              <li>Maintained service continuity through a temporary resource gap, with no interruption to client operations.</li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <div class="when"><span>2014-11</span><span class="arrow">→</span><span>2024-05</span></div>
+          <div class="job">
+            <h3>Senior Systems Administrator</h3>
+            <p class="org">United Grand Lodge of England <span class="sep">/</span> london</p>
+            <ul>
+              <li>Led a zero-downtime, multi-phase Exchange 2010 → 2019 hybrid migration for 500+ users, reducing annual maintenance costs by 20%.</li>
+              <li>Automated user provisioning and deprovisioning with PowerShell, improving administrative efficiency, accuracy and auditability.</li>
+              <li>Modernised VMware vSphere and Hyper-V, increasing VM density by 30% while reducing host failure rates by 20%.</li>
+              <li>Implemented Veeam and Rapid Recovery, consistently achieving RTO ≤ 4 hours and RPO ≤ 15 minutes.</li>
+              <li>Deployed Palo Alto XDR, contributing to a 40% reduction in malware and phishing incidents.</li>
+              <li>Mentored junior team members and provided escalation support, contributing to a 25% improvement in first-call resolution.</li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <div class="when"><span>2010-04</span><span class="arrow">→</span><span>2013-08</span></div>
+          <div class="job">
+            <h3>IT Systems Administrator</h3>
+            <p class="org">prIME Oncology <span class="sep">/</span> atlanta, ga</p>
+            <ul>
+              <li>Active Directory and Group Policy for 250+ users across Atlanta, The Hague and Moscow.</li>
+              <li>Standardised laptop imaging, taking rollout from a full day to under four hours.</li>
+              <li>Consolidated PST-based mail into Exchange, cutting restore times by 60%.</li>
+            </ul>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ── 06 certs ─────────────────────────────────────── -->
+  <section class="sec" id="certs">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="cmd"><span class="ps">PS&gt;</span> Get-Certification | Sort-Object Date -Descending</p>
+        <h2><span class="idx">06</span>certs &amp; education</h2>
+      </header>
+
+      <div class="cert-layout">
+        <div class="cert-main">
+          <div class="cert-head" aria-hidden="true">
+            <span>code</span><span>certification</span><span>issued</span><span>status</span>
+          </div>
+          <ul class="cert-rows">
+            <li><span class="ccode">AZ-104</span><span class="cname">Azure Administrator Associate</span><span class="cdate">2025-09</span><span class="badge ok">renewed</span></li>
+            <li><span class="ccode">AZ-900</span><span class="cname">Azure Fundamentals</span><span class="cdate">2024-08</span><span class="badge ok">active</span></li>
+            <li><span class="ccode">SC-900</span><span class="cname">Security, Compliance &amp; Identity Fundamentals</span><span class="cdate">2024-07</span><span class="badge ok">active</span></li>
+            <li><span class="ccode">MS-900</span><span class="cname">Microsoft 365 Fundamentals</span><span class="cdate">2024-07</span><span class="badge ok">active</span></li>
+            <li><span class="ccode">SY0-601</span><span class="cname">CompTIA Security+</span><span class="cdate">—</span><span class="badge">certified</span></li>
+            <li><span class="ccode">N10-008</span><span class="cname">CompTIA Network+</span><span class="cdate">—</span><span class="badge">certified</span></li>
+            <li><span class="ccode">220-1101</span><span class="cname">CompTIA A+</span><span class="cdate">—</span><span class="badge">certified</span></li>
+            <li class="legacy"><span class="ccode">MCSE</span><span class="cname">Microsoft Certified Systems Engineer</span><span class="cdate">—</span><span class="badge">legacy</span></li>
+          </ul>
+          <p class="cert-note">Microsoft role-based certifications renew annually; AZ-104 is renewed. Fundamentals do not expire. CompTIA entries are listed as certified.</p>
+
+          <div class="applied">
+            <p class="cmd"><span class="ps">PS&gt;</span> Get-Credential</p>
+            <h3>Microsoft Applied Skills</h3>
+            <ul>
+              <li><span>Administer Active Directory Domain Services</span><code>E29A532F978FB5D5</code></li>
+              <li><span>Get started with identities and access using Microsoft Entra</span><code>C88BDBCED0F82630</code></li>
+            </ul>
+          </div>
+        </div>
+
+        <aside class="edu">
+          <p class="cmd"><span class="ps">PS&gt;</span> Get-Content .\education.txt</p>
+          <h3>University of Maine, Orono</h3>
+          <p class="edu-deg">Finance</p>
+          <p class="edu-note">Transitioned into an IT career through certifications and enterprise experience. The finance training stayed: measure it before you change it.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 07 github ────────────────────────────────────── -->
+  <section class="sec" id="github">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="cmd"><span class="ps">PS&gt;</span> Get-GitHubStats</p>
+        <h2><span class="idx">07</span>github</h2>
+        <p class="sec-note" id="gh-note-count">Forty public repositories, mostly PowerShell and mostly built to solve one specific annoyance.</p>
+      </header>
+
+      <div class="gh-panel">
+        <dl class="gh-stats" id="gh-stats">
+          <div><dt>repos</dt><dd data-gh="repos">40</dd></div>
+          <div><dt>stars</dt><dd data-gh="stars">28</dd></div>
+          <div><dt>forks</dt><dd data-gh="forks">12</dd></div>
+          <div><dt>followers</dt><dd data-gh="followers">6</dd></div>
+        </dl>
+
+        <div class="gh-top">
+          <p class="gh-label">// most starred</p>
+          <ul id="gh-top">
+            <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/EventIDCheckerV2"><span class="rname">EventIDCheckerV2</span><span class="dots" aria-hidden="true"></span><span class="stars">9 ★</span></a></li>
+            <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/AD-Health-Monitor"><span class="rname">AD-Health-Monitor</span><span class="dots" aria-hidden="true"></span><span class="stars">6 ★</span></a></li>
+            <li><a rel="noopener" target="_blank" href="https://github.com/ChrisMunnPS/EventIDChecker"><span class="rname">EventIDChecker</span><span class="dots" aria-hidden="true"></span><span class="stars">6 ★</span></a></li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="gh-note">
+        <span class="t-dim">#</span> These numbers come from a static snapshot in
+        <code>data/github-stats.js</code>, refreshed once a day by a scheduled action.
+        This page makes <strong>zero</strong> calls to the GitHub API from a visitor's browser,
+        so it can never eat your rate limit.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── 08 contact ───────────────────────────────────── -->
+  <section class="sec" id="contact">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="cmd"><span class="ps">PS&gt;</span> Get-Contact</p>
+        <h2><span class="idx">08</span>contact</h2>
+        <p class="sec-note">
+          Open to senior infrastructure, cloud engineering and automation roles —
+          permanent or contract, London or remote. Full UK right to work. I reply
+          within one working day.
+        </p>
+      </header>
+
+      <div class="contact-grid">
+        <form class="cform" id="contact-form" novalidate>
+          <div class="field">
+            <label for="name">name</label>
+            <input id="name" name="name" type="text" autocomplete="name" enterkeyhint="next" placeholder="your name" required>
+          </div>
+          <div class="field">
+            <label for="email">email</label>
+            <input id="email" name="email" type="email" autocomplete="email" enterkeyhint="next" placeholder="you@company.com" required>
+          </div>
+          <div class="field">
+            <label for="message">message</label>
+            <textarea id="message" name="message" rows="4" enterkeyhint="send" placeholder="role, team, timeline…" required></textarea>
+          </div>
+          <div class="cform-actions">
+            <button class="btn btn-primary" type="submit">Send-MailMessage</button>
+            <span class="dim tiny" id="form-note" role="status"></span>
+          </div>
+          <p class="form-fallback" id="form-fallback" hidden>
+            If your mail client did not open, email
+            <a href="mailto:chris.munn@outlook.com">chris.munn@outlook.com</a>
+            <button class="link-btn" type="button" id="copy-email">copy address</button>
+          </p>
+        </form>
+
+        <div class="contact-side">
+          <ul class="kv kv-lg">
+            <li><span>email</span><a href="mailto:chris.munn@outlook.com">chris.munn@outlook.com</a></li>
+            <li><span>phone</span><a href="tel:+447715961218">0771 596 1218</a></li>
+            <li><span>linkedin</span><a target="_blank" href="https://www.linkedin.com/in/chrismunn/" rel="noopener me">/in/chrismunn</a></li>
+            <li><span>github</span><a target="_blank" href="https://github.com/ChrisMunnPS" rel="noopener me">/ChrisMunnPS</a></li>
+            <li><span>based</span><p>London W11, United Kingdom</p></li>
+            <li><span>right to work</span><p>Full UK right to work</p></li>
+          </ul>
+
+          <div class="contact-cv">
+            <a class="btn btn-primary" href="Christopher%20Munn%20-%20CV.pdf" download data-cv>
+              Get-CV <span aria-hidden="true">↓</span>
+            </a>
+            <span class="dim tiny">fireworks first, then the PDF</span>
+          </div>
+
+          <pre class="ascii" aria-hidden="true">   ┌──────────────┐
+   │  available   │
+   │  for work    │
+   └──────┬───────┘
+          │
+     ┌────▼────┐
+     │  you?   │
+     └─────────┘</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-inner">
+    <p><span class="led" aria-hidden="true"></span> © <span id="year">2026</span> christopher munn <span class="sep">/</span> london, uk</p>
+    <p class="foot-meta">plain html · 0 frameworks · 0 trackers · 0 api calls</p>
+    <p class="foot-egg">try konami code <span aria-hidden="true">↑ ↑ ↓ ↓ ← → ← → B A</span></p>
+    <p><a href="#top">[ back to top ]</a></p>
+  </div>
+</footer>
+
+<canvas id="fireworks" class="fx-canvas" aria-hidden="true" hidden></canvas>
+
+<div id="konami" class="konami" hidden aria-hidden="true">
+  <canvas id="matrix" class="matrix-canvas"></canvas>
+  <div id="controllers" class="controllers"></div>
+  <p class="konami-note">CHEAT CODE ACTIVATED <span>·</span> ESC TO EXIT</p>
+</div>
+
+<audio id="konami-audio" preload="none" data-src="the-return-of-the-8-bit-era-301292.mp3"></audio>
+<p id="sr-status" class="sr-only" role="status" aria-live="polite"></p>
+
+<script src="data/github-stats.js" defer></script>
+<script src="app.js" defer></script>
 </body>
 </html>

@@ -1,27 +1,219 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en-GB" data-theme="dark">
 <head>
-	<meta charset="utf-8">
-	<meta http-equiv="X-UA-Compatible" content="IE=edge">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 
-	<title>404</title>
+<title>404 — page not found | Christopher Munn</title>
+<meta name="description" content="That path does not exist. Head back to the portfolio, the practice exams, or the contact page.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070a0f" id="theme-color">
 
-	<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070a0f'/%3E%3Crect x='.5' y='.5' width='31' height='31' rx='6.5' fill='none' stroke='%235ee6a8'/%3E%3Ctext x='16' y='21.5' font-family='monospace' font-size='13' font-weight='700' text-anchor='middle' fill='%235ee6a8'%3ECM%3C/text%3E%3C/svg%3E">
+
+<link rel="stylesheet" href="/styles.css">
+
+<script>
+  (function () {
+    try {
+      var theme = localStorage.getItem('theme') || 'dark';
+      document.documentElement.dataset.theme = theme;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#f5f5ee' : '#070a0f');
+    } catch (e) {
+      document.documentElement.dataset.theme = 'dark';
+    }
+  })();
+</script>
+
+<style>
+  .nf-main { padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(2rem, 5vw, 3.5rem); }
+  .nf-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: center;
+  }
+  .nf-copy { min-width: 0; }
+
+  .nf-code {
+    margin-block: 0.5rem 0.25rem;
+    font-size: clamp(4.8rem, 13vw, 8.5rem);
+    line-height: 0.8;
+    letter-spacing: -0.08em;
+    font-weight: 700;
+    color: var(--amber);
+  }
+  @supports (-webkit-text-stroke: 1px #000) {
+    .nf-code {
+      color: transparent;
+      -webkit-text-stroke: 1.5px var(--amber);
+    }
+  }
+
+  .nf-title {
+    font-size: clamp(1.7rem, 4.2vw, 2.6rem);
+    letter-spacing: -0.04em;
+  }
+
+  .nf-lede { margin-top: 0.9rem; max-width: 58ch; }
+
+  .nf-path {
+    padding: 0.05em 0.35em;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--panel);
+    color: var(--amber);
+    font: inherit;
+    overflow-wrap: anywhere;
+  }
+
+  .nf-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.4rem; }
+
+  .nf-hint { margin-top: 1.1rem; color: var(--faint); font-size: 0.72rem; }
+  .nf-hint a { color: var(--dim); border-bottom: 1px dotted var(--border-2); }
+  .nf-hint a:hover { color: var(--green); }
+
+  .nf-term { margin-top: 0; }
+  .nf-term .term-out { height: auto; max-height: 430px; }
+  .nf-term .term-out a { text-decoration: underline; text-underline-offset: 2px; }
+  .nf-term .term-out a:hover { color: #e8f1fa; }
+
+  @media (max-width: 840px) {
+    .nf-grid { grid-template-columns: 1fr; }
+    .nf-code { font-size: clamp(4.5rem, 22vw, 7rem); }
+    .nf-term { margin-top: 0.4rem; }
+  }
+
+  @media (max-width: 620px) {
+    .nf-main { padding-block: 2rem 1.5rem; }
+    .nf-actions { display: grid; grid-template-columns: 1fr 1fr; }
+    .nf-actions .btn { justify-content: center; }
+    .nf-term .term-out { max-height: none; }
+  }
+</style>
 </head>
 
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
-	<div id="notfound">
-		<div class="notfound">
-			<div class="notfound-404">
-				<h1>4<span>0</span>4</h1>
-			</div>
-			<p>The page you are looking for might have been removed had its name changed or is temporarily unavailable.</p>
-			<a href="/">home page</a>
-		</div>
-	</div>
+<header class="statusbar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="/">
+      <span class="led" aria-hidden="true"></span>
+      <span class="brand-user">chris@munn</span><span class="brand-path">:~/404</span>
+      <span class="sr-only"> — Christopher Munn, back to the home page</span>
+    </a>
+    <div class="bar-actions">
+      <button class="bar-btn" id="theme-toggle" type="button" title="Switch colour theme">
+        <span id="theme-label">theme: dark</span><span class="sr-only" id="theme-hint">— switch to light theme</span>
+      </button>
+      <a class="bar-btn" href="/">home</a>
+    </div>
+  </div>
+</header>
 
+<main id="main" class="nf-main">
+  <div class="wrap nf-grid">
+
+    <section class="nf-copy" aria-labelledby="nf-title">
+      <p class="cmd"><span class="ps">PS&gt;</span> Get-Page</p>
+      <p class="nf-code" aria-hidden="true">404</p>
+      <h1 class="nf-title" id="nf-title">page not found<span class="caret" aria-hidden="true"></span></h1>
+      <p class="lede nf-lede">
+        The path <code class="nf-path" data-path>/404.html</code> does not exist.
+        It may have moved, or the URL may have a typo.
+      </p>
+
+      <div class="nf-actions">
+        <a class="btn btn-primary" href="/">cd ~ <span aria-hidden="true">→</span></a>
+        <a class="btn" href="/#exams">Get-Exam</a>
+        <a class="btn" href="/#projects">Get-Project</a>
+        <a class="btn" href="/#contact">Get-Contact</a>
+      </div>
+
+      <p class="nf-hint">
+        If a link on this site sent you here,
+        <a href="mailto:chris.munn@outlook.com?subject=Broken%20link">let me know</a>.
+      </p>
+    </section>
+
+    <div class="term nf-term">
+      <div class="term-bar">
+        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="term-title">Windows PowerShell — page not found</span>
+        <span class="term-size" aria-hidden="true">404</span>
+      </div>
+
+      <div class="term-out" role="region" aria-label="PowerShell error output" tabindex="0">
+        <div class="ln t-dim">Windows PowerShell</div>
+        <div class="ln t-dim">Copyright (C) Microsoft Corporation. All rights reserved.</div>
+        <div class="ln t-blank"></div>
+        <div class="ln"><span class="t-prompt">PS C:\Users\chris&gt;</span> <span class="t-cmd">Get-Page <span data-path>/404.html</span></span></div>
+        <div class="ln t-err">Get-Page : Cannot find path '<span data-path>/404.html</span>' because it does not exist.</div>
+        <div class="ln t-dim">    + CategoryInfo          : ObjectNotFound: (Path:String) [Get-Page], ItemNotFoundException</div>
+        <div class="ln t-dim">    + FullyQualifiedErrorId : PathNotFound,Get-Page</div>
+        <div class="ln t-blank"></div>
+        <div class="ln"><span class="t-prompt">PS C:\Users\chris&gt;</span> <span class="t-cmd">Select-String -Path ~\portfolio\* -Pattern "this page"</span></div>
+        <div class="ln t-dim">0 matches. The page is not in this directory.</div>
+        <div class="ln t-blank"></div>
+        <div class="ln t-ok">Suggestion: try one of these paths.</div>
+        <div class="ln">  <a class="t-link" href="/">cd ~</a>          portfolio root</div>
+        <div class="ln">  <a class="t-link" href="/#exams">Get-Exam</a>       free Microsoft practice exams</div>
+        <div class="ln">  <a class="t-link" href="/#contact">Get-Contact</a>    email, phone, LinkedIn</div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-inner">
+    <p><span class="led" aria-hidden="true"></span> © <span id="year">2026</span> christopher munn <span class="sep">/</span> london, uk</p>
+    <p class="foot-meta">plain html · 0 frameworks · 0 trackers · 0 api calls</p>
+    <p><a href="/">[ back home ]</a></p>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var toggle = document.getElementById('theme-toggle');
+    var label = document.getElementById('theme-label');
+    var hint = document.getElementById('theme-hint');
+    var meta = document.getElementById('theme-color');
+
+    function paintTheme() {
+      var dark = root.dataset.theme === 'dark';
+      var action = dark ? 'switch to light theme' : 'switch to dark theme';
+      if (label) label.textContent = 'theme: ' + root.dataset.theme;
+      if (hint) hint.textContent = '— ' + action;
+      if (toggle) toggle.title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+      if (meta) meta.setAttribute('content', dark ? '#070a0f' : '#f5f5ee');
+    }
+
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem('theme', root.dataset.theme); } catch (e) { /* storage blocked */ }
+        paintTheme();
+      });
+    }
+    paintTheme();
+
+    var year = document.getElementById('year');
+    if (year) year.textContent = new Date().getFullYear();
+
+    var path = location.pathname + location.search;
+    try { path = decodeURIComponent(path); } catch (e) { /* keep encoded */ }
+    if (!path || path === '/') path = '/a-page-that-does-not-exist';
+
+    var shown = path.length > 72 ? path.slice(0, 71) + '…' : path;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-path]'), function (el) {
+      el.textContent = shown;
+      if (el.tagName === 'CODE') el.title = path;
+    });
+  })();
+</script>
 </body>
 </html>
