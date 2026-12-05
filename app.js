@@ -250,6 +250,20 @@
     if (out) out.scrollTop = out.scrollHeight;
   }
 
+  /* Output is captured while a command runs, then played back so it reads
+     like a real console: the command is typed, the result prints line by line. */
+  var capture = null;
+  var playback = null;
+
+  function emit(node) {
+    if (!out) return;
+    if (capture) {
+      capture.push(node);
+      return;
+    }
+    out.appendChild(node);
+  }
+
   function line(text, cls) {
     var el = document.createElement('div');
     el.className = 'ln' + (cls ? ' ' + cls : '');
@@ -259,16 +273,15 @@
 
   function say(text, cls) {
     if (!out) return;
-    out.appendChild(line(text, cls));
+    emit(line(text, cls));
   }
 
   function blank() {
     if (!out) return;
-    out.appendChild(line('', 't-blank'));
+    emit(line('', 't-blank'));
   }
 
-  function echo(cmd) {
-    if (!out) return;
+  function makeEcho(cmd) {
     var el = document.createElement('div');
     el.className = 'ln';
 
@@ -278,11 +291,243 @@
 
     var c = document.createElement('span');
     c.className = 't-cmd';
-    c.textContent = ' ' + cmd;
+    c.textContent = cmd;
 
     el.appendChild(p);
+    el.appendChild(document.createTextNode(' '));
     el.appendChild(c);
-    out.appendChild(el);
+    return { el: el, cmd: c };
+  }
+
+  function humanCharDelay(ch) {
+    var delay = 38 + Math.random() * 62;
+    if (ch === ' ') delay += 18 + Math.random() * 55;
+    if (ch === '-' || ch === '.' || ch === '\\' || ch === '|') delay += 8 + Math.random() * 24;
+    if (Math.random() < 0.05) delay += 80 + Math.random() * 140;
+    return delay;
+  }
+
+  function humanDelays(text, maxTotal) {
+    var delays = [];
+    var total = 0;
+    for (var i = 0; i < text.length; i++) {
+      var delay = humanCharDelay(text.charAt(i));
+      delays.push(delay);
+      total += delay;
+    }
+    var cap = maxTotal || 1800;
+    if (total > cap && total > 0) {
+      var scale = cap / total;
+      delays = delays.map(function (value) {
+        return Math.max(16, value * scale);
+      });
+    }
+    return delays;
+  }
+
+  function playCommand(cmd, nodes) {
+    if (!out) return;
+
+    var echo = makeEcho(cmd);
+    var reduced = reduceMotion.matches;
+    var done = false;
+    var timers = [];
+    var index = 0;
+
+    if (term) term.dataset.busy = '1';
+
+    function clearTimers() {
+      timers.forEach(function (id) { clearTimeout(id); });
+      timers = [];
+    }
+
+    function schedule(fn, ms) {
+      var id = setTimeout(function () {
+        var at = timers.indexOf(id);
+        if (at !== -1) timers.splice(at, 1);
+        if (!done) fn();
+      }, ms);
+      timers.push(id);
+    }
+
+    function reveal(fraction) {
+      if (fraction >= 1) {
+        echo.cmd.style.clipPath = '';
+        echo.cmd.classList.remove('t-typing');
+      } else {
+        echo.cmd.style.clipPath = 'inset(0 ' + ((1 - fraction) * 100).toFixed(2) + '% 0 0)';
+      }
+    }
+
+    function appendRest() {
+      while (index < nodes.length) {
+        var node = nodes[index++];
+        if (node && node.clear) out.replaceChildren();
+        else out.appendChild(node);
+      }
+      scrollBottom();
+    }
+
+    function finish() {
+      if (done) return;
+      done = true;
+      clearTimers();
+      reveal(1);
+      playback = null;
+      if (term) delete term.dataset.busy;
+    }
+
+    function flush() {
+      if (done) return;
+      done = true;
+      clearTimers();
+      reveal(1);
+      appendRest();
+      playback = null;
+      if (term) delete term.dataset.busy;
+    }
+
+    function appendNext() {
+      if (done) return;
+      if (index >= nodes.length) {
+        finish();
+        return;
+      }
+      var node = nodes[index++];
+      if (node && node.clear) out.replaceChildren();
+      else out.appendChild(node);
+      scrollBottom();
+      if (index >= nodes.length) {
+        finish();
+        return;
+      }
+      schedule(appendNext, 14 + Math.random() * 16);
+    }
+
+    playback = { flush: flush };
+
+    if (reduced) {
+      out.appendChild(echo.el);
+      reveal(1);
+      appendRest();
+      done = true;
+      playback = null;
+      if (term) delete term.dataset.busy;
+      return;
+    }
+
+    echo.cmd.classList.add('t-typing');
+    echo.cmd.style.clipPath = 'inset(0 100% 0 0)';
+    out.appendChild(echo.el);
+    scrollBottom();
+
+    var typed = 0;
+    var length = cmd.length;
+    var delays = humanDelays(cmd, 1500);
+
+    function typeStep() {
+      if (done) return;
+      typed++;
+      reveal(typed / length);
+      scrollBottom();
+      if (typed >= length) {
+        schedule(appendNext, 120 + Math.random() * 120);
+        return;
+      }
+      schedule(typeStep, delays[typed - 1]);
+    }
+
+    if (!length) {
+      reveal(1);
+      schedule(appendNext, 60);
+    } else {
+      schedule(typeStep, 90);
+    }
+  }
+
+  /* First paint: retype the hero transcript so the window wakes up like a PC. */
+  var bootState = null;
+
+  function finishBoot() {
+    if (!bootState) return;
+    var state = bootState;
+    bootState = null;
+    state.done = true;
+    if (state.timer) clearTimeout(state.timer);
+    if (state.cmd) {
+      state.cmd.style.clipPath = '';
+      state.cmd.classList.remove('t-typing');
+    }
+    while (state.index < state.lines.length) {
+      out.appendChild(state.lines[state.index++]);
+    }
+    out.setAttribute('aria-live', 'polite');
+    scrollBottom();
+  }
+
+  function bootTerminal() {
+    if (!out || reduceMotion.matches) return;
+
+    var lines = Array.prototype.slice.call(out.children);
+    if (!lines.length) return;
+
+    out.setAttribute('aria-live', 'off');
+    out.replaceChildren();
+
+    var state = {
+      lines: lines,
+      index: 0,
+      done: false,
+      timer: null,
+      cmd: null
+    };
+    bootState = state;
+
+    function step() {
+      if (bootState !== state || state.done) return;
+      state.timer = null;
+      if (state.index >= state.lines.length) {
+        finishBoot();
+        return;
+      }
+
+      var el = state.lines[state.index++];
+      out.appendChild(el);
+      scrollBottom();
+
+      var cmd = el.querySelector('.t-cmd');
+      if (cmd && cmd.textContent.trim()) {
+        state.cmd = cmd;
+        var text = cmd.textContent;
+        var typed = 0;
+        var delays = humanDelays(text, 700);
+        cmd.classList.add('t-typing');
+        cmd.style.clipPath = 'inset(0 100% 0 0)';
+
+        function typeStep() {
+          if (bootState !== state || state.done) return;
+          typed++;
+          if (typed >= text.length) {
+            cmd.style.clipPath = '';
+            cmd.classList.remove('t-typing');
+            state.cmd = null;
+            scrollBottom();
+            state.timer = setTimeout(step, 90 + Math.random() * 60);
+          } else {
+            cmd.style.clipPath = 'inset(0 ' + ((1 - typed / text.length) * 100).toFixed(2) + '% 0 0)';
+            scrollBottom();
+            state.timer = setTimeout(typeStep, delays[typed - 1]);
+          }
+        }
+
+        state.timer = setTimeout(typeStep, 90);
+        return;
+      }
+
+      state.timer = setTimeout(step, el.classList.contains('t-blank') ? 26 : 14);
+    }
+
+    state.timer = setTimeout(step, 150);
   }
 
   function go(id) {
@@ -454,7 +699,7 @@
       span.textContent = padEnd(col.label, col.width);
       head.appendChild(span);
     });
-    out.appendChild(head);
+    emit(head);
 
     var rule = document.createElement('div');
     rule.className = 'ln t-table t-rule';
@@ -465,7 +710,7 @@
       span.textContent = new Array(col.width + 1).join('-');
       rule.appendChild(span);
     });
-    out.appendChild(rule);
+    emit(rule);
 
     var indentWidth = meta.reduce(function (sum, col) { return sum + col.width; }, 0) +
       Math.max(0, meta.length - 1) * 2;
@@ -483,7 +728,7 @@
         span.textContent = padEnd(truncate(text, col.width), col.width);
         first.appendChild(span);
       });
-      out.appendChild(first);
+      emit(first);
 
       var nameValue = row[nameKey] == null ? '' : String(row[nameKey]);
       wrapWords(nameValue, nameWidth).forEach(function (piece) {
@@ -497,7 +742,7 @@
         text.textContent = piece;
         cont.appendChild(indent);
         cont.appendChild(text);
-        out.appendChild(cont);
+        emit(cont);
       });
     });
 
@@ -538,7 +783,7 @@
           content.textContent = value;
           el.appendChild(label);
           el.appendChild(content);
-          out.appendChild(el);
+          emit(el);
         });
         if (rowIndex < table.rows.length - 1) blank();
       });
@@ -556,7 +801,7 @@
       span.textContent = col.align === 'right' ? padStart(col.label, col.width) : padEnd(col.label, col.width);
       head.appendChild(span);
     });
-    out.appendChild(head);
+    emit(head);
 
     var rule = document.createElement('div');
     rule.className = 'ln t-table t-rule';
@@ -567,7 +812,7 @@
       span.textContent = new Array(col.width + 1).join('-');
       rule.appendChild(span);
     });
-    out.appendChild(rule);
+    emit(rule);
 
     table.rows.forEach(function (row, rowIndex) {
       var el = document.createElement('div');
@@ -583,7 +828,7 @@
         span.textContent = col.align === 'right' ? padStart(text, col.width) : padEnd(text, col.width);
         el.appendChild(span);
       });
-      out.appendChild(el);
+      emit(el);
       delete row.__index;
     });
 
@@ -1085,6 +1330,11 @@
       display: 'Clear-Host',
       synopsis: 'Clear the terminal',
       run: function () {
+        if (capture) {
+          capture.length = 0;
+          capture.push({ clear: true });
+          return null;
+        }
         if (out) out.replaceChildren();
         return null;
       }
@@ -1441,8 +1691,14 @@
     var text = String(raw || '').trim();
     if (!out) return;
 
-    echo(text);
-    if (!text) return;
+    if (bootState) finishBoot();
+    if (playback) playback.flush();
+
+    if (!text) {
+      out.appendChild(makeEcho('').el);
+      scrollBottom();
+      return;
+    }
 
     history.push(text);
     hPos = history.length;
@@ -1456,6 +1712,8 @@
 
     var value = null;
     var failed = false;
+
+    capture = [];
 
     stages.forEach(function (stage, index) {
       if (failed) return;
@@ -1506,7 +1764,10 @@
     });
 
     if (!failed) render(value);
-    scrollBottom();
+
+    var nodes = capture || [];
+    capture = null;
+    playCommand(text, nodes);
   }
 
   /* ---------- history, tab completion, chips ---------- */
@@ -1541,6 +1802,7 @@
   }
 
   function handleTab(event) {
+    if (playback) playback.flush();
     var value = input.value;
     if (!value) return;
 
@@ -1582,6 +1844,8 @@
 
       if ((event.ctrlKey || event.metaKey) && key === 'l') {
         event.preventDefault();
+        if (bootState) finishBoot();
+        if (playback) playback.flush();
         commands['clear-host'].run();
         return;
       }
@@ -1590,6 +1854,8 @@
           input.selectionStart === input.selectionEnd) {
         event.preventDefault();
         input.value = '';
+        if (bootState) finishBoot();
+        if (playback) playback.flush();
         say('^C', 't-dim');
         scrollBottom();
         return;
@@ -2186,6 +2452,8 @@
     if ((event.ctrlKey || event.metaKey) && !typing &&
         String(event.key || '').toLowerCase() === 'l') {
       event.preventDefault();
+      if (bootState) finishBoot();
+      if (playback) playback.flush();
       commands['clear-host'].run();
       return;
     }
@@ -2219,4 +2487,6 @@
     }
     if (fxBusy) sizeFx();
   });
+
+  bootTerminal();
 })();

@@ -271,6 +271,9 @@ h1 {
 
 .t-prompt { color: #5ee6a8; }
 .t-cmd { color: #e8f1fa; }
+.term-out .t-cmd.t-typing {
+  will-change: clip-path;
+}
 .term-out .t-dim { color: #6b7f95; }
 .term-out .t-key { display: inline-block; min-width: 11ch; color: #7cc9ff; }
 .t-faint { color: #6b7f95; }
