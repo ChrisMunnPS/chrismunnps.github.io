@@ -379,7 +379,15 @@ h1 {
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease, color 0.15s ease;
 }
 .btn:hover { border-color: var(--green); color: var(--green); transform: translateY(-1px); }
-.btn-sm { padding: 0.32rem 0.55rem; font-size: 0.7rem; }
+.btn-sm { padding: 0.34rem 0.55rem; font-size: 0.7rem; gap: 0.35rem; }
+
+.ico {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  fill: currentColor;
+}
+.btn .ico { width: 0.95rem; height: 0.95rem; }
 
 .btn-primary {
   background: var(--green); border-color: var(--green); color: #04120c;
@@ -740,6 +748,9 @@ h1 {
 .kv-lg a, .kv-lg p { color: var(--text); }
 .kv-lg a { border-bottom: 1px dotted var(--border-2); width: fit-content; }
 .kv-lg a:hover { color: var(--green); }
+.kv-lg a.with-icon { display: inline-flex; align-items: center; gap: 0.4rem; }
+.kv-lg a.with-icon .ico { color: var(--dim); transition: color 0.15s ease; }
+.kv-lg a.with-icon:hover .ico { color: var(--green); }
 
 .ascii {
   font-size: 0.7rem; line-height: 1.35; color: var(--faint);
