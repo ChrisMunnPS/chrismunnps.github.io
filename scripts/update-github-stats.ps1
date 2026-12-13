@@ -84,7 +84,34 @@ window.GH_STATS = $json;
 $dir = Split-Path -Parent $OutFile
 if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
 
-Set-Content -Path $OutFile -Value $content -Encoding utf8NoBOM
+# Only rewrite the snapshot when the numbers change. Otherwise every daily run
+# would commit a new "updated" timestamp and rebuild GitHub Pages for nothing.
+$existing = $null
+if (Test-Path -LiteralPath $OutFile) {
+    $raw = Get-Content -LiteralPath $OutFile -Raw
+    $match = [regex]::Match($raw, 'window\.GH_STATS\s*=\s*(?<json>\{.*\});', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+    if ($match.Success) {
+        $existing = $match.Groups['json'].Value | ConvertFrom-Json
+    }
+}
+
+$changed = $true
+if ($existing) {
+    $oldTop = (@($existing.top) | ForEach-Object { '{0}|{1}|{2}' -f $_.name, $_.stars, $_.url }) -join "`n"
+    $newTop = (@($snapshot.top) | ForEach-Object { '{0}|{1}|{2}' -f $_.name, $_.stars, $_.url }) -join "`n"
+    $changed =
+        $existing.user.publicRepos -ne $snapshot.user.publicRepos -or
+        $existing.user.followers   -ne $snapshot.user.followers -or
+        $existing.totals.stars     -ne $snapshot.totals.stars -or
+        $existing.totals.forks     -ne $snapshot.totals.forks -or
+        $oldTop -ne $newTop
+}
+
+if ($changed) {
+    Set-Content -Path $OutFile -Value $content -Encoding utf8NoBOM
+} else {
+    Write-Verbose "Snapshot unchanged; leaving $OutFile untouched."
+}
 
 # Keep the pre-JavaScript fallback values in index.html in step with the snapshot.
 $htmlFile = Join-Path (Split-Path -Parent $PSScriptRoot) 'index.html'
@@ -103,4 +130,8 @@ if (Test-Path -LiteralPath $htmlFile) {
     }
 }
 
-Write-Host ("Wrote {0}: {1} repos, {2} stars, {3} followers" -f $OutFile, $snapshot.user.publicRepos, $snapshot.totals.stars, $snapshot.user.followers)
+if ($changed) {
+    Write-Host ("Wrote {0}: {1} repos, {2} stars, {3} followers" -f $OutFile, $snapshot.user.publicRepos, $snapshot.totals.stars, $snapshot.user.followers)
+} else {
+    Write-Host ("No change: {0} repos, {1} stars, {2} followers" -f $snapshot.user.publicRepos, $snapshot.totals.stars, $snapshot.user.followers)
+}
