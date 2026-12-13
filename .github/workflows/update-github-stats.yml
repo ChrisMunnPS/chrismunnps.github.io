@@ -1,0 +1,42 @@
+name: Update GitHub stats
+
+# Refreshes the static GitHub snapshot used by the portfolio. Visitors never
+# call the GitHub API; this job makes two authenticated requests a day and
+# commits the snapshot and pre-JS fallback numbers only when a value changed.
+on:
+  schedule:
+    - cron: '17 5 * * *' # 05:17 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-github-stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Refresh snapshot
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/update-github-stats.ps1
+
+      - name: Commit changes
+        shell: bash
+        run: |
+          if git diff --quiet -- data/github-stats.js index.html; then
+            echo "Snapshot already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/github-stats.js index.html
+          git commit -m "Refresh GitHub stats snapshot"
+          git push

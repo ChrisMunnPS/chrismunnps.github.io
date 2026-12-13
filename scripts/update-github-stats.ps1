@@ -15,7 +15,8 @@
     ./scripts/update-github-stats.ps1
 
 .NOTES
-    Run from a scheduled GitHub Action once a day. See README.md.
+    Run from the scheduled GitHub Action in
+    .github/workflows/update-github-stats.yml once a day.
 #>
 [CmdletBinding()]
 param(
@@ -75,7 +76,7 @@ $json = $snapshot | ConvertTo-Json -Depth 5
 
 $content = @"
 /* Generated file — do not edit by hand.
-   Refreshed by scripts/update-github-stats.ps1 (see README).
+   Refreshed by scripts/update-github-stats.ps1 from the daily GitHub Action.
    This snapshot is what the page reads, so visitors never call the GitHub API. */
 window.GH_STATS = $json;
 "@
@@ -84,5 +85,22 @@ $dir = Split-Path -Parent $OutFile
 if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
 
 Set-Content -Path $OutFile -Value $content -Encoding utf8NoBOM
+
+# Keep the pre-JavaScript fallback values in index.html in step with the snapshot.
+$htmlFile = Join-Path (Split-Path -Parent $PSScriptRoot) 'index.html'
+if (Test-Path -LiteralPath $htmlFile) {
+    $html = Get-Content -LiteralPath $htmlFile -Raw
+    $before = $html
+    $html = [regex]::Replace($html, '(<dd data-gh="repos">)\d+(</dd>)', ('${1}' + $snapshot.user.publicRepos + '${2}'))
+    $html = [regex]::Replace($html, '(<dd data-gh="stars">)\d+(</dd>)', ('${1}' + $snapshot.totals.stars + '${2}'))
+    $html = [regex]::Replace($html, '(<dd data-gh="forks">)\d+(</dd>)', ('${1}' + $snapshot.totals.forks + '${2}'))
+    $html = [regex]::Replace($html, '(<dd data-gh="followers">)\d+(</dd>)', ('${1}' + $snapshot.user.followers + '${2}'))
+    $note = "$($snapshot.user.publicRepos) public repositories, mostly PowerShell and mostly built to solve one specific annoyance."
+    $html = [regex]::Replace($html, '(<p class="sec-note" id="gh-note-count">)[^<]*(</p>)', ('${1}' + $note + '${2}'))
+    if ($html -ne $before) {
+        [System.IO.File]::WriteAllText($htmlFile, $html, [System.Text.UTF8Encoding]::new($false))
+        Write-Verbose "Updated fallback values in $htmlFile"
+    }
+}
 
 Write-Host ("Wrote {0}: {1} repos, {2} stars, {3} followers" -f $OutFile, $snapshot.user.publicRepos, $snapshot.totals.stars, $snapshot.user.followers)

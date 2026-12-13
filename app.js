@@ -1197,11 +1197,16 @@
             });
           }
         } else {
+          function staticStat(key) {
+            var el = document.querySelector('[data-gh="' + key + '"]');
+            var n = el ? parseInt(el.textContent, 10) : NaN;
+            return isNaN(n) ? 0 : n;
+          }
           rows = [
-            { Metric: 'Repositories', Value: 40 },
-            { Metric: 'Stars', Value: 28 },
-            { Metric: 'Forks', Value: 12 },
-            { Metric: 'Followers', Value: 6 }
+            { Metric: 'Repositories', Value: staticStat('repos') },
+            { Metric: 'Stars', Value: staticStat('stars') },
+            { Metric: 'Forks', Value: staticStat('forks') },
+            { Metric: 'Followers', Value: staticStat('followers') }
           ];
         }
 
