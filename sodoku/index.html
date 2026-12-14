@@ -442,7 +442,7 @@ body.dark .pause-veil{background:rgba(15,22,32,.85);}
     <button class="act" id="undoBtn" title="Undo (Ctrl+Z)">UNDO</button>
     <button class="act" id="redoBtn" title="Redo (Ctrl+Y)">REDO</button>
     <button class="act" id="hintBtn" title="Use a hint (H)">HINT (3)</button>
-    <button class="act" id="autoNotesBtn" title="Fill all pencil marks">AUTO-NOTES</button>
+    <button class="act" id="autoNotesBtn" title="Fill all pencil marks (Easy only)">AUTO-NOTES</button>
     <button class="act" id="restartBtn" title="Restart this puzzle">RESTART</button>
     <button class="act" id="newBtn" title="New board, same difficulty">NEW GAME</button>
   </div>
@@ -465,7 +465,9 @@ body.dark .pause-veil{background:rgba(15,22,32,.85);}
         <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo &nbsp;·&nbsp;
         <kbd>Ctrl</kbd>+<kbd>Y</kbd> redo<br>
         Arrow keys move around the grid. On touch, long-press a number
-        to pencil-mark it.
+        to pencil-mark it.<br><br>
+        Auto-notes is an Easy-mode training aid — it's disabled on
+        Medium, Hard, and Daily.
       </div>
     </details>
   </div>
@@ -810,6 +812,13 @@ function updateHUD(){
   undoBtn.disabled = undoStack.length === 0;
   redoBtn.disabled = redoStack.length === 0;
   pauseBtn.disabled = !started || finished;
+
+  /* Auto-notes is an Easy-only training aid */
+  const autoAllowed = currentDiff === 'easy';
+  autoNotesBtn.disabled = !autoAllowed || finished || paused;
+  autoNotesBtn.title = autoAllowed
+    ? 'Fill all pencil marks (Easy only)'
+    : 'Auto-notes is available on Easy difficulty only';
 }
 
 function resizeBoard(){
@@ -1053,6 +1062,12 @@ function toggleMemo(){
 
 function autoNotes(){
   if(finished || paused) return;
+
+  if(currentDiff !== 'easy'){
+    announce('Auto-notes is only available on Easy difficulty.');
+    return;
+  }
+
   startTimer();
   pushUndo();
   for(let i = 0; i < N; i++){
@@ -1109,13 +1124,13 @@ function togglePause(){
     stopTimer();
     boardWrap.classList.add('paused');
     pauseBtn.classList.add('on');
-    updateNumpad();
   } else {
     boardWrap.classList.remove('paused');
     pauseBtn.classList.remove('on');
     if(started) beginTimerInterval();
-    updateNumpad();
   }
+  updateHUD();
+  updateNumpad();
 }
 
 /* =========================================================
@@ -1444,7 +1459,6 @@ document.getElementById('diffBar').addEventListener('click', e => {
   const btn = e.target.closest('.diff');
   if(!btn) return;
   if(btn.dataset.diff === currentDiff && !finished && puzzle.length){
-    // already on this difficulty — treat as restart prompt? no-op
     return;
   }
   newGame(btn.dataset.diff);
@@ -1557,9 +1571,6 @@ function boot(){
     puzzle = s.puzzle.slice();
     values = s.values.slice();
     memos = s.memos.map(a => new Set(a));
-    elapsed = s.elapsed || 0;
-    errors = s.errors || 0;
-    hintsUsed = s.hintsUsed || 0;
     currentDiff = (s.diff && DIFFS[s.diff]) ? s.diff : 'easy';
 
     resetRuntime();
