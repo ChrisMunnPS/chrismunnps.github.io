@@ -15,7 +15,8 @@
     ./scripts/update-github-stats.ps1
 
 .NOTES
-    Run from a scheduled GitHub Action once a day. See README.md.
+    Run from the scheduled GitHub Action in
+    .github/workflows/update-github-stats.yml once a day.
 #>
 [CmdletBinding()]
 param(
@@ -75,7 +76,7 @@ $json = $snapshot | ConvertTo-Json -Depth 5
 
 $content = @"
 /* Generated file — do not edit by hand.
-   Refreshed by scripts/update-github-stats.ps1 (see README).
+   Refreshed by scripts/update-github-stats.ps1 from the daily GitHub Action.
    This snapshot is what the page reads, so visitors never call the GitHub API. */
 window.GH_STATS = $json;
 "@
@@ -83,6 +84,54 @@ window.GH_STATS = $json;
 $dir = Split-Path -Parent $OutFile
 if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
 
-Set-Content -Path $OutFile -Value $content -Encoding utf8NoBOM
+# Only rewrite the snapshot when the numbers change. Otherwise every daily run
+# would commit a new "updated" timestamp and rebuild GitHub Pages for nothing.
+$existing = $null
+if (Test-Path -LiteralPath $OutFile) {
+    $raw = Get-Content -LiteralPath $OutFile -Raw
+    $match = [regex]::Match($raw, 'window\.GH_STATS\s*=\s*(?<json>\{.*\});', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+    if ($match.Success) {
+        $existing = $match.Groups['json'].Value | ConvertFrom-Json
+    }
+}
 
-Write-Host ("Wrote {0}: {1} repos, {2} stars, {3} followers" -f $OutFile, $snapshot.user.publicRepos, $snapshot.totals.stars, $snapshot.user.followers)
+$changed = $true
+if ($existing) {
+    $oldTop = (@($existing.top) | ForEach-Object { '{0}|{1}|{2}' -f $_.name, $_.stars, $_.url }) -join "`n"
+    $newTop = (@($snapshot.top) | ForEach-Object { '{0}|{1}|{2}' -f $_.name, $_.stars, $_.url }) -join "`n"
+    $changed =
+        $existing.user.publicRepos -ne $snapshot.user.publicRepos -or
+        $existing.user.followers   -ne $snapshot.user.followers -or
+        $existing.totals.stars     -ne $snapshot.totals.stars -or
+        $existing.totals.forks     -ne $snapshot.totals.forks -or
+        $oldTop -ne $newTop
+}
+
+if ($changed) {
+    Set-Content -Path $OutFile -Value $content -Encoding utf8NoBOM
+} else {
+    Write-Verbose "Snapshot unchanged; leaving $OutFile untouched."
+}
+
+# Keep the pre-JavaScript fallback values in index.html in step with the snapshot.
+$htmlFile = Join-Path (Split-Path -Parent $PSScriptRoot) 'index.html'
+if (Test-Path -LiteralPath $htmlFile) {
+    $html = Get-Content -LiteralPath $htmlFile -Raw
+    $before = $html
+    $html = [regex]::Replace($html, '(<dd data-gh="repos">)\d+(</dd>)', ('${1}' + $snapshot.user.publicRepos + '${2}'))
+    $html = [regex]::Replace($html, '(<dd data-gh="stars">)\d+(</dd>)', ('${1}' + $snapshot.totals.stars + '${2}'))
+    $html = [regex]::Replace($html, '(<dd data-gh="forks">)\d+(</dd>)', ('${1}' + $snapshot.totals.forks + '${2}'))
+    $html = [regex]::Replace($html, '(<dd data-gh="followers">)\d+(</dd>)', ('${1}' + $snapshot.user.followers + '${2}'))
+    $note = "$($snapshot.user.publicRepos) public repositories, mostly PowerShell and mostly built to solve one specific annoyance."
+    $html = [regex]::Replace($html, '(<p class="sec-note" id="gh-note-count">)[^<]*(</p>)', ('${1}' + $note + '${2}'))
+    if ($html -ne $before) {
+        [System.IO.File]::WriteAllText($htmlFile, $html, [System.Text.UTF8Encoding]::new($false))
+        Write-Verbose "Updated fallback values in $htmlFile"
+    }
+}
+
+if ($changed) {
+    Write-Host ("Wrote {0}: {1} repos, {2} stars, {3} followers" -f $OutFile, $snapshot.user.publicRepos, $snapshot.totals.stars, $snapshot.user.followers)
+} else {
+    Write-Host ("No change: {0} repos, {1} stars, {2} followers" -f $snapshot.user.publicRepos, $snapshot.totals.stars, $snapshot.user.followers)
+}

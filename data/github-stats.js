@@ -1,11 +1,11 @@
 /* Generated file — do not edit by hand.
-   Refreshed by scripts/update-github-stats.ps1 (see README).
+   Refreshed by scripts/update-github-stats.ps1 from the daily GitHub Action.
    This snapshot is what the page reads, so visitors never call the GitHub API. */
 window.GH_STATS = {
-  "updated": "2026-12-03T07:55:00Z",
+  "updated": "2026-12-13T00:41:48Z",
   "user": {
     "login": "ChrisMunnPS",
-    "publicRepos": 40,
+    "publicRepos": 41,
     "followers": 6
   },
   "totals": {
@@ -13,8 +13,30 @@ window.GH_STATS = {
     "forks": 12
   },
   "top": [
-    { "name": "EventIDCheckerV2", "stars": 9, "url": "https://github.com/ChrisMunnPS/EventIDCheckerV2" },
-    { "name": "AD-Health-Monitor", "stars": 6, "url": "https://github.com/ChrisMunnPS/AD-Health-Monitor" },
-    { "name": "EventIDChecker", "stars": 6, "url": "https://github.com/ChrisMunnPS/EventIDChecker" }
+    {
+      "name": "EventIDCheckerV2",
+      "stars": 9,
+      "url": "https://github.com/ChrisMunnPS/EventIDCheckerV2"
+    },
+    {
+      "name": "AD-Health-Monitor",
+      "stars": 6,
+      "url": "https://github.com/ChrisMunnPS/AD-Health-Monitor"
+    },
+    {
+      "name": "EventIDChecker",
+      "stars": 6,
+      "url": "https://github.com/ChrisMunnPS/EventIDChecker"
+    },
+    {
+      "name": "WinGet-Application-Manager",
+      "stars": 2,
+      "url": "https://github.com/ChrisMunnPS/WinGet-Application-Manager"
+    },
+    {
+      "name": "SC300Exam",
+      "stars": 1,
+      "url": "https://github.com/ChrisMunnPS/SC300Exam"
+    }
   ]
 };
