@@ -120,6 +120,12 @@
           <label>PARTICLES</label>
           <button class="btn small toggle-on" id="particlesToggle">ON</button>
         </div>
+        <div class="setting-row" style="flex-direction:column; align-items:flex-start; gap:.25em; text-align:left">
+          <label>LIVE GAMEPAD TEST</label>
+          <div id="padDebug" style="font-size:.66em; color:#7f8bb5; letter-spacing:.05em; line-height:1.5; min-width:14em; text-align:left">
+            Press a button on your controller to see live values.
+          </div>
+        </div>
         <button class="btn primary" id="btnSettingsBack" style="margin-top:.6em">BACK</button>
       </div>
 
@@ -453,6 +459,36 @@ function getPads() {
   try { return (navigator.getGamepads && navigator.getGamepads()) || []; }
   catch (e) { return []; }
 }
+/* Map players to CONNECTED gamepads in order, not by array index.
+   Fixes the "phantom pad at index 0" bug that stole input. */
+function getConnectedPads() {
+  const pads = getPads();
+  const out = [];
+  for (let i = 0; i < pads.length; i++) {
+    if (pads[i] && pads[i].connected) out.push(pads[i]);
+  }
+  return out;
+}
+function detectControllerType(padId) {
+  const id = (padId || "").toLowerCase();
+  if (id.includes("xbox") || id.includes("xinput") || id.includes("microsoft")) return "xbox";
+  if (id.includes("dualsense") || id.includes("dualshock") || id.includes("playstation") ||
+      id.includes("sony") || id.includes("ps5") || id.includes("ps4")) return "playstation";
+  if (id.includes("nintendo") || id.includes("switch") || id.includes("joy-con") ||
+      id.includes("pro controller")) return "switch";
+  if (id.includes("8bitdo")) return "8bitdo";
+  if (id.includes("logitech") || id.includes("f310") || id.includes("f710")) return "logitech";
+  if (id.includes("steam")) return "steam";
+  if (id.includes("stadia")) return "stadia";
+  return "generic";
+}
+const CONTROLLER_LABELS = {
+  xbox: "Xbox Controller", playstation: "PlayStation Controller",
+  switch: "Nintendo Switch", "8bitdo": "8BitDo Controller",
+  logitech: "Logitech Controller", steam: "Steam Controller",
+  stadia: "Stadia Controller", generic: "Game Controller",
+};
+
 function readPad(pad) {
   const dz = 0.22;
   let ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
@@ -474,20 +510,23 @@ function readPad(pad) {
   };
 }
 function updateGamepads() {
-  const pads = getPads();
-  const maxPads = Math.max(pads.length, 2);
-  for (let i = 0; i < maxPads; i++) {
-    const pad = pads[i];
-    if (!pad || !pad.connected) { gpStates[i] = null; gpPrev[i] = null; continue; }
+  const connected = getConnectedPads();
+  for (let playerId = 0; playerId < 2; playerId++) {
+    const pad = connected[playerId];
+    if (!pad) {
+      gpStates[playerId] = null;
+      gpPrev[playerId] = null;
+      continue;
+    }
     const cur = readPad(pad);
-    const prev = gpPrev[i] || { fire: false, nova: false, start: false };
+    const prev = gpPrev[playerId] || { fire: false, nova: false, start: false };
     cur.fireEdge = cur.fire && !prev.fire;
     cur.novaEdge = cur.nova && !prev.nova;
     cur.startEdge = cur.start && !prev.start;
-    gpStates[i] = cur;
-    gpPrev[i] = { fire: cur.fire, nova: cur.nova, start: cur.start };
+    cur.controllerType = detectControllerType(pad.id);
+    gpStates[playerId] = cur;
+    gpPrev[playerId] = { fire: cur.fire, nova: cur.nova, start: cur.start };
   }
-  for (let i = maxPads; i < gpStates.length; i++) { gpStates[i] = null; gpPrev[i] = null; }
 }
 window.addEventListener("gamepadconnected", e => {
   toast("🎮 " + (e.gamepad.id || "Controller") + " connected");
@@ -499,7 +538,8 @@ window.addEventListener("gamepaddisconnected", () => {
 });
 
 function rumble(strong, weak, ms, padIdx) {
-  const pad = getPads()[padIdx || 0];
+  const connected = getConnectedPads();
+  const pad = connected[padIdx || 0];
   if (!pad || !pad.vibrationActuator || !pad.vibrationActuator.playEffect) return;
   try {
     pad.vibrationActuator.playEffect("dual-rumble", {
@@ -532,8 +572,7 @@ function getInputFor(p) {
 }
 
 function handleGlobalPadEdges() {
-  const pads = getPads();
-  for (let i = 0; i < pads.length; i++) {
+  for (let i = 0; i < gpStates.length; i++) {
     const gs = gpStates[i];
     if (!gs) continue;
     if (gs.startEdge) {
@@ -628,7 +667,7 @@ el("btnStart").onclick = () => { Audio.init(); Audio.resume(); startGame("normal
 el("btnDaily").onclick = () => { Audio.init(); Audio.resume(); startGame("daily"); };
 el("btnHelp").onclick = () => showPanel("help");
 el("btnHelpBack").onclick = () => { showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
-el("btnSettings").onclick = () => { showPanel("settings"); syncSettingsUI(); };
+el("btnSettings").onclick = () => { showPanel("settings"); syncSettingsUI(); updatePadDebug(); };
 el("btnSettingsBack").onclick = () => { saveSettings(settings); showPanel("menu"); refreshMenuLabels(); };
 el("btnResume").onclick = () => togglePause();
 el("btnQuit").onclick = () => { G.state = "menu"; showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
@@ -672,12 +711,34 @@ function refreshMenuLabels() {
     el("dailyStreakLabel").textContent = "ARCADE · WAVE DEFENCE";
   }
 
-  const pads = getPads();
-  const conn = pads.filter(p => p && p.connected);
+  const conn = getConnectedPads();
   const ps = el("padStatus");
-  if (conn.length === 0) ps.textContent = "🎮 no controller detected";
-  else if (conn.length === 1) ps.textContent = "🎮 1 controller ready" + (settings.coop ? " (need 2 for co-op)" : "");
-  else ps.textContent = "🎮 " + conn.length + " controllers ready";
+  if (conn.length === 0) {
+    ps.textContent = "🎮 no controller detected — press any button to wake one";
+  } else if (conn.length === 1) {
+    const type = CONTROLLER_LABELS[detectControllerType(conn[0].id)];
+    ps.textContent = "🎮 " + type + (settings.coop ? " (need 2 for co-op)" : "");
+  } else {
+    const labels = conn.slice(0, 2).map(p => CONTROLLER_LABELS[detectControllerType(p.id)]);
+    ps.textContent = "🎮 " + labels.join(" + ");
+  }
+}
+
+function updatePadDebug() {
+  const box = document.getElementById("padDebug");
+  if (!box || panels.settings.classList.contains("hidden")) return;
+  const gs = gpStates[0];
+  if (!gs) {
+    box.innerHTML = "🎮 <b style='color:#ff4d6d'>No controller on Player 1</b><br/>" +
+                    "Make sure your controller is connected and press any button.";
+    return;
+  }
+  const typeLabel = CONTROLLER_LABELS[gs.controllerType] || "Controller";
+  const dot = (on) => `<span style="color:${on ? "#4dd2ff" : "#4a5470"}">●</span>`;
+  box.innerHTML =
+    `<div style="color:#a8b3d0;margin-bottom:.3em">Detected: <b style="color:#4dd2ff">${typeLabel}</b></div>` +
+    `AX: <b>${gs.ax.toFixed(2)}</b> &nbsp; AY: <b>${gs.ay.toFixed(2)}</b><br/>` +
+    `FIRE(A/RT): ${dot(gs.fire)} &nbsp; NOVA(B/X): ${dot(gs.nova)} &nbsp; START: ${dot(gs.start)}`;
 }
 
 function syncSettingsUI() {
@@ -714,7 +775,7 @@ function startGame(mode) {
   diff = DIFFICULTY[settings.difficulty];
   G.mode = mode;
   G.state = "playing";
-  G.coop = settings.coop && getPads().filter(p => p && p.connected).length >= 2;
+  G.coop = settings.coop && getConnectedPads().length >= 2;
   G.score = 0; G.wave = 1;
   G.combo = 0; G.comboTimer = 0; G.maxCombo = 0;
   G.time = 0; G.shake = 0; G.flash = 0; G.hitStop = 0;
@@ -771,13 +832,9 @@ function startWave(n) {
 }
 
 function pickWaveTypes(wave) {
-  // Each row gets a random type, biased toward variety.
   const types = [];
   for (let row = 0; row < ROWS; row++) {
-    // Early waves have fewer types; later waves more
-    const pool = (wave <= 2)
-      ? ENEMY_POOL.slice(0, 4)
-      : ENEMY_POOL;
+    const pool = (wave <= 2) ? ENEMY_POOL.slice(0, 4) : ENEMY_POOL;
     types.push(pool[Math.floor(R() * pool.length)]);
   }
   return types;
@@ -879,7 +936,6 @@ function update(dt) {
   updateGamepads();
   handleGlobalPadEdges();
 
-  /* ---- Hit-stop: freeze game logic briefly ---- */
   if (G.hitStop > 0) {
     G.hitStop -= dt;
     updateParticles(dt * 0.15);
@@ -991,10 +1047,25 @@ function updatePlayer(p, dt) {
     shoot(p);
   }
 
-  // Nova
-  if (inp.novaEdge && p.nova > 0) useNova(p);
+  // Nova — always visible feedback, even when charges are empty
+  if (inp.novaEdge) {
+    if (p.nova > 0) {
+      useNova(p);
+    } else {
+      popup(p.x, p.y - 34, "NO NOVA", "#ff4d6d");
+      Audio.tone(180, 0.12, "square", 0.09, 110);
+      rumble(0.15, 0.15, 80, p.id);
+    }
+  }
   if (p.id === 0) {
-    if (keys.nova && p.nova > 0 && !p.novaHeld) { p.novaHeld = true; useNova(p); }
+    if (keys.nova && !p.novaHeld) {
+      p.novaHeld = true;
+      if (p.nova > 0) useNova(p);
+      else {
+        popup(p.x, p.y - 34, "NO NOVA", "#ff4d6d");
+        Audio.tone(180, 0.12, "square", 0.09, 110);
+      }
+    }
     if (!keys.nova) p.novaHeld = false;
   }
 
@@ -1514,7 +1585,6 @@ function updateBoss(dt) {
       G.shake = Math.max(G.shake, 12);
       Audio.explosion();
       if (b.deathChain <= 0) {
-        // Final explosion
         G.rings.push({ x: b.x, y: b.y, r: 10, maxR: 260, life: 0.7, max: 0.7, color: "#ff2d95" });
         explode(b.x, b.y, "#ff2d95", 60);
         G.flash = 0.8;
@@ -1601,7 +1671,6 @@ function updateBoss(dt) {
 }
 
 function bossHitTest(b, bx, by, bulletR) {
-  // Weak points: three eyes
   const eyes = [
     { x: b.x + 0,           y: b.y - b.r * 0.45 },
     { x: b.x - b.r * 0.35,  y: b.y - b.r * 0.25 },
@@ -1635,7 +1704,6 @@ function damageBoss(dmg, hitType) {
 
 /* ---------- Bullets ---------- */
 function updateBullets(dt) {
-  // Player bullets
   for (let i = G.pbullets.length - 1; i >= 0; i--) {
     const b = G.pbullets[i];
     b.x += b.vx * dt;
@@ -1663,7 +1731,6 @@ function updateBullets(dt) {
     if (hit) G.pbullets.splice(i, 1);
   }
 
-  // Enemy bullets
   for (let i = G.ebullets.length - 1; i >= 0; i--) {
     const b = G.ebullets[i];
     b.x += b.vx * dt;
@@ -1672,7 +1739,6 @@ function updateBullets(dt) {
       G.ebullets.splice(i, 1); continue;
     }
 
-    // Graze detection
     for (const p of G.players) {
       if (!p.alive || p.invuln > 0) continue;
       const d = Math.hypot(b.x - p.x, b.y - p.y);
@@ -1691,7 +1757,6 @@ function updateBullets(dt) {
     }
   }
 
-  // Enemy body collisions
   if (playerAnyVulnerable()) {
     for (const e of G.enemies) {
       if (e.state === "entering" && e.t < 0) continue;
@@ -1742,7 +1807,6 @@ function updateMissiles(dt) {
     m.life -= dt;
     if (m.life <= 0) { G.missiles.splice(i, 1); continue; }
 
-    // Acquire target
     if (!m.target || !G.enemies.includes(m.target)) {
       let best = null, bestD = Infinity;
       for (const e of G.enemies) {
@@ -1753,7 +1817,6 @@ function updateMissiles(dt) {
       m.target = best;
     }
 
-    // Steer
     if (m.target) {
       const dx = m.target.x - m.x, dy = m.target.y - m.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -1769,7 +1832,6 @@ function updateMissiles(dt) {
       G.missiles.splice(i, 1); continue;
     }
 
-    // Trail
     if (settings.particles && Math.random() < 0.5) {
       G.particles.push({
         x: m.x + RR(-2, 2), y: m.y + RR(-2, 2),
@@ -1778,7 +1840,6 @@ function updateMissiles(dt) {
       });
     }
 
-    // Hit
     let hit = false;
     for (let j = G.enemies.length - 1; j >= 0; j--) {
       const e = G.enemies[j];
@@ -1922,11 +1983,9 @@ function rrect(x, y, w, h, rad) {
 function render() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-  // Background with per-area tint
   ctx.fillStyle = _bgGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle tint overlay varying with wave
   const tints = [
     null,
     "rgba(77,60,150,.10)",
@@ -2009,7 +2068,6 @@ function drawEnemy(e) {
 
   ctx.restore();
 
-  // HP indicator
   if (e.def.hp > 1 && e.hp > 1 && e.maxHp > 1) {
     const pct = e.hp / e.maxHp;
     ctx.fillStyle = "rgba(255,255,255,.55)";
@@ -2122,7 +2180,6 @@ function drawScout(r, c, d, t) {
 }
 
 function drawBulwark(r, c, d, t, hasShield) {
-  // Hexagonal armored body
   ctx.fillStyle = c;
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
@@ -2131,21 +2188,15 @@ function drawBulwark(r, c, d, t, hasShield) {
     i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   }
   ctx.closePath(); ctx.fill();
-
-  // Armor plate lines
   ctx.strokeStyle = d; ctx.lineWidth = r * 0.1;
   ctx.beginPath();
   ctx.moveTo(-r * 0.7, -r * 0.2); ctx.lineTo(r * 0.7, -r * 0.2);
   ctx.moveTo(-r * 0.7, r * 0.25); ctx.lineTo(r * 0.7, r * 0.25);
   ctx.stroke();
-
-  // Eye slit
   ctx.fillStyle = "#ff4d6d";
   ctx.beginPath(); ctx.ellipse(0, r * 0.05, r * 0.35, r * 0.1, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = "#fff";
   ctx.beginPath(); ctx.arc(0, r * 0.05, r * 0.06, 0, TAU); ctx.fill();
-
-  // Shield aura
   if (hasShield) {
     ctx.strokeStyle = `rgba(220,240,255,${0.6 + Math.sin(t * 6) * 0.3})`;
     ctx.lineWidth = r * 0.14;
@@ -2154,7 +2205,6 @@ function drawBulwark(r, c, d, t, hasShield) {
 }
 
 function drawKamikaze(r, c, d, t) {
-  // Spiky aggressive shape
   ctx.fillStyle = d;
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU;
@@ -2167,7 +2217,6 @@ function drawKamikaze(r, c, d, t) {
   }
   ctx.fillStyle = c;
   ctx.beginPath(); ctx.arc(0, 0, r * 0.75, 0, TAU); ctx.fill();
-  // Angry eyes
   ctx.fillStyle = "#fff";
   for (const s of [-1, 1]) {
     ctx.beginPath();
@@ -2180,28 +2229,23 @@ function drawKamikaze(r, c, d, t) {
   for (const s of [-1, 1]) {
     ctx.beginPath(); ctx.arc(s * r * 0.22, r * 0.12, r * 0.08, 0, TAU); ctx.fill();
   }
-  // Pulse glow
   ctx.fillStyle = `rgba(255,180,100,${0.5 + Math.sin(t * 12) * 0.3})`;
   ctx.beginPath(); ctx.arc(0, r * 0.4, r * 0.18, 0, TAU); ctx.fill();
 }
 
 function drawMiner(r, c, d, t) {
-  // Rounded body
   ctx.fillStyle = d;
   for (const s of [-1, 1]) {
     ctx.beginPath(); ctx.arc(s * r * 0.85, 0, r * 0.3, 0, TAU); ctx.fill();
   }
   ctx.fillStyle = c;
   ctx.beginPath(); ctx.arc(0, 0, r * 0.95, 0, TAU); ctx.fill();
-  // Center bulb
   ctx.fillStyle = d;
   ctx.beginPath(); ctx.arc(0, r * 0.35, r * 0.5, 0, TAU); ctx.fill();
-  // Eye
   ctx.fillStyle = "#fff";
   ctx.beginPath(); ctx.arc(0, -r * 0.2, r * 0.32, 0, TAU); ctx.fill();
   ctx.fillStyle = "#0d1a0a";
   ctx.beginPath(); ctx.arc(0, -r * 0.2, r * 0.15, 0, TAU); ctx.fill();
-  // Blinking light
   ctx.fillStyle = `rgba(124,214,107,${0.4 + Math.sin(t * 5) * 0.5})`;
   ctx.beginPath(); ctx.arc(0, r * 0.35, r * 0.18, 0, TAU); ctx.fill();
 }
@@ -2212,17 +2256,13 @@ function drawHealer(r, c, d, t) {
   ctx.fillStyle = c;
   ctx.beginPath(); ctx.arc(0, 0, r * 1.55, 0, TAU); ctx.fill();
   ctx.globalAlpha = 1;
-  // Body
   ctx.fillStyle = c;
   ctx.beginPath(); ctx.arc(0, 0, r * 0.95, 0, TAU); ctx.fill();
-  // Inner glow
   ctx.fillStyle = "rgba(255,255,255,.7)";
   ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, TAU); ctx.fill();
-  // Cross symbol
   ctx.fillStyle = "#ff4d9f";
   ctx.fillRect(-r * 0.12, -r * 0.5, r * 0.24, r * 1.0);
   ctx.fillRect(-r * 0.5, -r * 0.12, r * 1.0, r * 0.24);
-  // Eyes
   ctx.fillStyle = "#fff";
   for (const s of [-1, 1]) {
     ctx.beginPath(); ctx.arc(s * r * 0.45, -r * 0.1, r * 0.14, 0, TAU); ctx.fill();
@@ -2261,14 +2301,12 @@ function drawBoss() {
   const eyeCol = rage ? "#ffd166" : "#4dd2ff";
   const glowCol = rage ? "rgba(255,45,149,.45)" : "rgba(201,75,255,.45)";
 
-  // Aura
   const glowGrad = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 2.1);
   glowGrad.addColorStop(0, glowCol);
   glowGrad.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = glowGrad;
   ctx.beginPath(); ctx.arc(0, 0, r * 2.1, 0, TAU); ctx.fill();
 
-  // Tentacles
   ctx.strokeStyle = darkCol; ctx.lineWidth = r * 0.14; ctx.lineCap = "round";
   for (let i = 0; i < 7; i++) {
     const baseX = (i - 3) * r * 0.32;
@@ -2280,7 +2318,6 @@ function drawBoss() {
     ctx.stroke();
   }
 
-  // Spikes
   ctx.fillStyle = darkCol;
   for (const s of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
@@ -2294,7 +2331,6 @@ function drawBoss() {
     }
   }
 
-  // Side fins
   for (const s of [-1, 1]) {
     ctx.beginPath();
     ctx.moveTo(s * r * 0.85, 0);
@@ -2303,7 +2339,6 @@ function drawBoss() {
     ctx.closePath(); ctx.fill();
   }
 
-  // Main body
   ctx.fillStyle = mainCol;
   ctx.beginPath();
   ctx.moveTo(0, r * 1.05);
@@ -2313,11 +2348,9 @@ function drawBoss() {
   ctx.bezierCurveTo(r * 1.1, r * 0.4, r * 0.4, r * 0.9, 0, r * 1.05);
   ctx.closePath(); ctx.fill();
 
-  // Highlight
   ctx.fillStyle = "rgba(255,255,255,.12)";
   ctx.beginPath(); ctx.ellipse(0, -r * 0.55, r * 0.55, r * 0.25, 0, 0, TAU); ctx.fill();
 
-  // Plating lines
   ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = r * 0.06;
   for (let i = 0; i < 3; i++) {
     const yy = r * (0.15 + i * 0.28);
@@ -2328,7 +2361,6 @@ function drawBoss() {
     ctx.stroke();
   }
 
-  // Eyes (weak points - draw with glowing halo)
   const eyes = [
     { x: 0,          y: -r * 0.45, size: 0.17 },
     { x: -r * 0.35,  y: -r * 0.25, size: 0.13 },
@@ -2350,7 +2382,6 @@ function drawBoss() {
     ctx.fill();
   }
 
-  // Mouth + teeth
   ctx.fillStyle = darkCol;
   ctx.beginPath(); ctx.ellipse(0, r * 0.55, r * 0.42, r * 0.22, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = "#ffffff";
@@ -2364,7 +2395,6 @@ function drawBoss() {
     ctx.closePath(); ctx.fill();
   }
 
-  // Core
   const corePulse = 0.5 + Math.sin(t * 6) * 0.35;
   ctx.globalAlpha = corePulse * 0.5;
   ctx.fillStyle = rage ? "#ff2d95" : "#4dd2ff";
@@ -2373,7 +2403,6 @@ function drawBoss() {
   ctx.fillStyle = `rgba(255,255,255,${corePulse})`;
   ctx.beginPath(); ctx.arc(0, r * 0.1, r * 0.12, 0, TAU); ctx.fill();
 
-  // Orbiting wisps
   for (let i = 0; i < 4; i++) {
     const a = t * 1.5 + i * (TAU / 4);
     const rad = r * (1.3 + Math.sin(t * 3 + i) * 0.15);
@@ -2626,12 +2655,10 @@ function drawOffscreenIndicators() {
 function drawHUD() {
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
 
-  // Score
   ctx.font = "bold 22px ui-monospace, monospace";
   ctx.fillStyle = "#e8f0ff";
   ctx.fillText(String(G.score).padStart(7, "0"), 14, 34);
 
-  // Wave (top right)
   ctx.textAlign = "right";
   ctx.font = "bold 16px ui-monospace, monospace";
   ctx.fillStyle = "#8d99c2";
@@ -2646,7 +2673,6 @@ function drawHUD() {
     ctx.fillText(G.dailyLabel, W - 14, 66);
   }
 
-  // Chain
   if (G.combo > 0) {
     const mult = maxMultFor(G.combo);
     const pct = clamp(G.comboTimer / 3.6, 0, 1);
@@ -2660,7 +2686,6 @@ function drawHUD() {
     ctx.fillRect(14, 84, 120 * pct, 5);
   }
 
-  // Per-player lives + weapon level
   const nPlayers = G.players.length;
   for (let i = 0; i < nPlayers; i++) {
     const p = G.players[i];
@@ -2671,7 +2696,6 @@ function drawHUD() {
     ctx.fillStyle = p.color;
     ctx.fillText("P" + (p.id + 1), x, H - 44);
 
-    // Lives icons
     const lives = Math.min(p.lives, 6);
     for (let l = 0; l < lives; l++) {
       const lx = (i === 0 ? 40 + l * 16 : W - 40 - l * 16);
@@ -2684,7 +2708,6 @@ function drawHUD() {
       ctx.restore();
     }
 
-    // Weapon level pips
     ctx.textAlign = align;
     ctx.fillStyle = "#a8b3d0";
     ctx.font = "bold 10px ui-monospace, monospace";
@@ -2696,21 +2719,18 @@ function drawHUD() {
       ctx.fillRect(lx - 4, H - 26, 8, 5);
     }
 
-    // Missiles count
     if (p.missiles > 0) {
       ctx.fillStyle = "#ff6b9d";
       ctx.font = "bold 10px ui-monospace, monospace";
       ctx.fillText("M x" + p.missiles, x, H - 8);
     }
 
-    // Shield count
     if (p.shield > 0) {
       ctx.fillStyle = "#4dff9e";
       ctx.font = "bold 10px ui-monospace, monospace";
       ctx.fillText("S x" + p.shield, x + (i === 0 ? 60 : -60), H - 8);
     }
 
-    // Nova charges
     if (p.nova > 0) {
       ctx.fillStyle = "#ffd166";
       ctx.font = "bold 10px ui-monospace, monospace";
@@ -2768,7 +2788,11 @@ showPanel("menu");
 refreshMenuLabels();
 requestAnimationFrame(frame);
 
-setInterval(() => { updateGamepads(); refreshMenuLabels(); }, 400);
+setInterval(() => {
+  updateGamepads();
+  refreshMenuLabels();
+  updatePadDebug();
+}, 400);
 updateGamepads();
 </script>
 </body>
