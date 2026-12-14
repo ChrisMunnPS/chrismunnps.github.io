@@ -160,6 +160,14 @@
         </div>
       </div>
 
+      <button id="pauseBtn" style="
+        position:absolute; top:4px; left:50%; transform:translateX(-50%);
+        pointer-events:auto; display:none; cursor:pointer;
+        background:rgba(77,210,255,.12); border:1px solid rgba(77,210,255,.4);
+        color:#cfefff; font:inherit; font-size:.55em; letter-spacing:.14em;
+        padding:.25em .75em; border-radius:.4em; z-index:5;
+      ">PAUSE</button>
+
       <div id="toast"></div>
     </div>
   </div>
@@ -327,7 +335,6 @@ const ZONES = [
 ];
 const zoneBackdrops = [null, null, null, null, null];
 function buildZoneBackdrops() {
-  // Zone 1: red nebula cloud
   {
     const c = document.createElement("canvas"); c.width = 300; c.height = 300;
     const cc = c.getContext("2d");
@@ -338,7 +345,6 @@ function buildZoneBackdrops() {
     cc.fillStyle = g; cc.fillRect(0, 0, 300, 300);
     zoneBackdrops[1] = { canvas: c, x: 40, y: 40 };
   }
-  // Zone 2: green planet
   {
     const c = document.createElement("canvas"); c.width = 160; c.height = 160;
     const cc = c.getContext("2d");
@@ -351,7 +357,6 @@ function buildZoneBackdrops() {
     cc.beginPath(); cc.arc(58, 54, 24, 0, TAU); cc.fill();
     zoneBackdrops[2] = { canvas: c, x: W * 0.62, y: 120 };
   }
-  // Zone 3: golden sun
   {
     const c = document.createElement("canvas"); c.width = 240; c.height = 240;
     const cc = c.getContext("2d");
@@ -364,7 +369,6 @@ function buildZoneBackdrops() {
     cc.beginPath(); cc.arc(120, 120, 26, 0, TAU); cc.fill();
     zoneBackdrops[3] = { canvas: c, x: 30, y: 60 };
   }
-  // Zone 4: iron asteroids
   {
     const c = document.createElement("canvas"); c.width = W; c.height = 420;
     const cc = c.getContext("2d");
@@ -840,6 +844,7 @@ el("btnResume").onclick = () => togglePause();
 el("btnQuit").onclick = () => { G.state = "menu"; showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
 el("btnRetry").onclick = () => startGame(G.mode);
 el("btnMenu").onclick = () => { G.state = "menu"; showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
+el("pauseBtn").onclick = () => togglePause();
 el("btnSave").onclick = () => {
   const name = el("nameInput").value.trim() || "AAA";
   const list = addScore(name, G.score, G.wave, G.mode, G.coop, settings.difficulty);
@@ -1111,6 +1116,9 @@ function update(dt) {
   updateGamepads();
   handleGlobalPadEdges();
 
+  // Mobile pause button visibility
+  el("pauseBtn").style.display = (G.state === "playing") ? "block" : "none";
+
   if (G.hitStop > 0) {
     G.hitStop -= dt;
     updateParticles(dt * 0.15);
@@ -1131,7 +1139,6 @@ function update(dt) {
 
   if (G.state !== "playing") { updateParticles(dt); updateRings(dt); return; }
 
-  // Pending game-over timer — fires after the death animation completes.
   if (G.pendingGameOver) {
     G.gameOverTimer -= dt;
     if (G.gameOverTimer <= 0) {
@@ -1655,6 +1662,12 @@ function updateEnemies(dt) {
 }
 
 function toReturn(e) {
+  // Boss minions (row 8) have no formation slot — despawn them once their dive ends.
+  if (e.row === 8) {
+    const i = G.enemies.indexOf(e);
+    if (i >= 0) G.enemies.splice(i, 1);
+    return;
+  }
   e.state = "returning";
   e.stateTimer = 0;
   e.path = []; e.wp = 0;
@@ -1905,7 +1918,6 @@ function updateHiveQueen(b, dt, rage) {
 function updateSentinel(b, dt, rage) {
   const at = b.attackTimers;
 
-  // Arms fire aimed shots independently
   for (const arm of b.arms) {
     arm.bob = Math.sin(b.t * 1.6 * rage + arm.phase) * 12;
     arm.timer -= dt * rage;
@@ -1955,7 +1967,6 @@ function updateSentinel(b, dt, rage) {
       });
     }
   }
-  // tertiary unused for sentinel
   at.tertiary = 0.5;
 }
 
@@ -2338,14 +2349,12 @@ function render() {
   ctx.fillStyle = _bgGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Zone tint
   const z = ZONES[G.zone] || ZONES[0];
   if (z.tint && G.state === "playing") {
     ctx.fillStyle = z.tint;
     ctx.fillRect(0, 0, W, H);
   }
 
-  // Zone backdrop sprite
   const bd = zoneBackdrops[G.zone];
   if (bd && G.state === "playing") {
     ctx.globalAlpha = 0.9;
@@ -2353,7 +2362,6 @@ function render() {
     ctx.globalAlpha = 1;
   }
 
-  // Stars
   for (const s of stars) {
     const a = 0.25 + s.z * 0.65;
     ctx.fillStyle = `rgba(180,220,255,${a})`;
@@ -2392,7 +2400,7 @@ function render() {
   ctx.fillRect(0, 0, W, H);
 }
 
-/* ---------- Enemy art (unchanged) ---------- */
+/* ---------- Enemy art ---------- */
 function drawEnemy(e) {
   if (e.state === "entering" && e.t < 0) return;
   if (e.x < -60 || e.x > W + 60 || e.y < -60 || e.y > H + 60) return;
@@ -2646,7 +2654,7 @@ function drawDrone(r, c, d, t) {
 
 function drawEnemies() { for (const e of G.enemies) drawEnemy(e); }
 
-/* ---------- Boss art: dispatch per type ---------- */
+/* ---------- Boss art ---------- */
 function drawBoss() {
   const b = G.boss;
   if (!b) return;
@@ -2671,7 +2679,6 @@ function drawHiveQueen(b, rage) {
   const darkCol = hit ? "#d0d8f0" : (rage ? b.type.darkColRage : b.type.darkCol);
   const eyeCol = rage ? b.type.eyeColRage : b.type.eyeCol;
 
-  // tentacles
   ctx.strokeStyle = darkCol; ctx.lineWidth = r * 0.14; ctx.lineCap = "round";
   for (let i = 0; i < 7; i++) {
     const baseX = (i - 3) * r * 0.32;
@@ -2682,7 +2689,6 @@ function drawHiveQueen(b, rage) {
     ctx.quadraticCurveTo(baseX + sway, r * 0.9, baseX + sway * 1.6, r * 0.4 + len);
     ctx.stroke();
   }
-  // horns
   ctx.fillStyle = darkCol;
   for (const s of [-1, 1]) {
     for (let i = 0; i < 3; i++) {
@@ -2695,7 +2701,6 @@ function drawHiveQueen(b, rage) {
       ctx.closePath(); ctx.fill();
     }
   }
-  // side fins
   for (const s of [-1, 1]) {
     ctx.beginPath();
     ctx.moveTo(s * r * 0.85, 0);
@@ -2703,7 +2708,6 @@ function drawHiveQueen(b, rage) {
     ctx.lineTo(s * r * 1.15, r * 0.55);
     ctx.closePath(); ctx.fill();
   }
-  // body
   ctx.fillStyle = mainCol;
   ctx.beginPath();
   ctx.moveTo(0, r * 1.05);
@@ -2712,10 +2716,8 @@ function drawHiveQueen(b, rage) {
   ctx.bezierCurveTo(r * 0.5, -r * 1.0, r * 0.95, -r * 0.7, r * 1.0, -r * 0.2);
   ctx.bezierCurveTo(r * 1.1, r * 0.4, r * 0.4, r * 0.9, 0, r * 1.05);
   ctx.closePath(); ctx.fill();
-  // highlight
   ctx.fillStyle = "rgba(255,255,255,.12)";
   ctx.beginPath(); ctx.ellipse(0, -r * 0.55, r * 0.55, r * 0.25, 0, 0, TAU); ctx.fill();
-  // plating
   ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = r * 0.06;
   for (let i = 0; i < 3; i++) {
     const yy = r * (0.15 + i * 0.28);
@@ -2725,7 +2727,6 @@ function drawHiveQueen(b, rage) {
     ctx.quadraticCurveTo(0, yy + r * 0.12, ww, yy);
     ctx.stroke();
   }
-  // eyes
   const eyePos = [
     [0, -r * 0.45, 0.17],
     [-r * 0.35, -r * 0.25, 0.13],
@@ -2746,7 +2747,6 @@ function drawHiveQueen(b, rage) {
     ctx.arc(ep[0] - r * ep[2] * 0.25, ep[1] - r * ep[2] * 0.25, r * ep[2] * 0.2, 0, TAU);
     ctx.fill();
   }
-  // mouth
   ctx.fillStyle = darkCol;
   ctx.beginPath(); ctx.ellipse(0, r * 0.55, r * 0.42, r * 0.22, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = "#ffffff";
@@ -2759,7 +2759,6 @@ function drawHiveQueen(b, rage) {
     ctx.moveTo(tx - r * 0.04, r * 0.68); ctx.lineTo(tx, r * 0.56); ctx.lineTo(tx + r * 0.04, r * 0.68);
     ctx.closePath(); ctx.fill();
   }
-  // core
   const corePulse = 0.5 + Math.sin(t * 6) * 0.35;
   ctx.globalAlpha = corePulse * 0.5;
   ctx.fillStyle = rage ? "#ff2d95" : "#4dd2ff";
@@ -2767,7 +2766,6 @@ function drawHiveQueen(b, rage) {
   ctx.globalAlpha = 1;
   ctx.fillStyle = `rgba(255,255,255,${corePulse})`;
   ctx.beginPath(); ctx.arc(0, r * 0.1, r * 0.12, 0, TAU); ctx.fill();
-  // orbit wisps
   for (let i = 0; i < 4; i++) {
     const a = t * 1.5 + i * (TAU / 4);
     const rad = r * (1.3 + Math.sin(t * 3 + i) * 0.15);
@@ -2784,11 +2782,9 @@ function drawSentinel(b, rage) {
   const darkCol = hit ? "#d0d8f0" : (rage ? b.type.darkColRage : b.type.darkCol);
   const eyeCol = rage ? b.type.eyeColRage : b.type.eyeCol;
 
-  // Arms
   for (const arm of b.arms) {
     const pos = getSentinelArmPos(b, arm);
     const lx = pos.x - b.x, ly = pos.y - b.y;
-    // strut
     ctx.strokeStyle = darkCol;
     ctx.lineWidth = r * 0.28;
     ctx.lineCap = "round";
@@ -2796,10 +2792,8 @@ function drawSentinel(b, rage) {
     ctx.moveTo(arm.side * r * 0.5, r * 0.05);
     ctx.lineTo(lx, ly);
     ctx.stroke();
-    // joint
     ctx.fillStyle = darkCol;
     ctx.beginPath(); ctx.arc(lx, ly, r * 0.28, 0, TAU); ctx.fill();
-    // turret (weak point)
     const pulse = 0.5 + Math.sin(t * 4 + arm.side) * 0.3;
     ctx.globalAlpha = pulse * 0.5;
     ctx.fillStyle = eyeCol;
@@ -2811,7 +2805,6 @@ function drawSentinel(b, rage) {
     ctx.beginPath(); ctx.arc(lx, ly, r * 0.09, 0, TAU); ctx.fill();
   }
 
-  // Antenna
   ctx.strokeStyle = mainCol;
   ctx.lineWidth = r * 0.06;
   ctx.beginPath();
@@ -2821,7 +2814,6 @@ function drawSentinel(b, rage) {
   ctx.fillStyle = eyeCol;
   ctx.beginPath(); ctx.arc(0, -r * 1.4, r * 0.08 + Math.sin(t * 6) * 2, 0, TAU); ctx.fill();
 
-  // Hexagonal body
   ctx.fillStyle = mainCol;
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
@@ -2831,7 +2823,6 @@ function drawSentinel(b, rage) {
   }
   ctx.closePath(); ctx.fill();
 
-  // Inner dark plate
   ctx.fillStyle = darkCol;
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
@@ -2841,7 +2832,6 @@ function drawSentinel(b, rage) {
   }
   ctx.closePath(); ctx.fill();
 
-  // Panel accents
   ctx.strokeStyle = mainCol;
   ctx.lineWidth = r * 0.05;
   ctx.beginPath();
@@ -2851,7 +2841,6 @@ function drawSentinel(b, rage) {
   ctx.lineTo(r * 0.25, r * 0.3);
   ctx.stroke();
 
-  // Core (weak point)
   const corePulse = 0.5 + Math.sin(t * 6) * 0.35;
   ctx.globalAlpha = corePulse * 0.5;
   ctx.fillStyle = eyeCol;
@@ -2864,7 +2853,6 @@ function drawSentinel(b, rage) {
   ctx.fillStyle = "rgba(255,255,255,.85)";
   ctx.beginPath(); ctx.arc(-r * 0.07, -r * 0.07, r * 0.05, 0, TAU); ctx.fill();
 
-  // Small corner bolts
   ctx.fillStyle = darkCol;
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU - Math.PI / 6;
@@ -2879,7 +2867,6 @@ function drawBehemoth(b, rage) {
   const darkCol = hit ? "#d0d8f0" : (rage ? b.type.darkColRage : b.type.darkCol);
   const eyeCol = rage ? b.type.eyeColRage : b.type.eyeCol;
 
-  // Top spikes
   ctx.fillStyle = darkCol;
   for (let i = -2; i <= 2; i++) {
     const bx = i * r * 0.35;
@@ -2891,7 +2878,6 @@ function drawBehemoth(b, rage) {
     ctx.closePath(); ctx.fill();
   }
 
-  // Side cannons
   for (const s of [-1, 1]) {
     ctx.fillStyle = darkCol;
     rrect(s * r * 0.95 - r * 0.15, -r * 0.25, r * 0.5, r * 0.9, r * 0.15);
@@ -2899,13 +2885,11 @@ function drawBehemoth(b, rage) {
     ctx.fillStyle = mainCol;
     rrect(s * r * 1.05 - r * 0.08, r * 0.05, r * 0.3, r * 0.55, r * 0.1);
     ctx.fill();
-    // Muzzle glow
     const mglow = 0.5 + Math.sin(t * 5 + s) * 0.4;
     ctx.fillStyle = `rgba(255,209,102,${mglow})`;
     ctx.beginPath(); ctx.arc(s * r * 1.15, r * 0.6, r * 0.11, 0, TAU); ctx.fill();
   }
 
-  // Main body (angular, jagged)
   ctx.fillStyle = mainCol;
   ctx.beginPath();
   ctx.moveTo(-r * 0.95, 0);
@@ -2920,7 +2904,6 @@ function drawBehemoth(b, rage) {
   ctx.lineTo(-r * 0.75, r * 0.65);
   ctx.closePath(); ctx.fill();
 
-  // Inner face plate
   ctx.fillStyle = darkCol;
   ctx.beginPath();
   ctx.moveTo(-r * 0.6, 0);
@@ -2931,7 +2914,6 @@ function drawBehemoth(b, rage) {
   ctx.lineTo(-r * 0.4, r * 0.5);
   ctx.closePath(); ctx.fill();
 
-  // Giant eye (weak point)
   const eyePulse = 0.55 + Math.sin(t * 5) * 0.35;
   ctx.globalAlpha = eyePulse * 0.5;
   ctx.fillStyle = eyeCol;
@@ -2944,7 +2926,6 @@ function drawBehemoth(b, rage) {
   ctx.fillStyle = "rgba(255,255,255,.85)";
   ctx.beginPath(); ctx.arc(-r * 0.1, -r * 0.15, r * 0.07, 0, TAU); ctx.fill();
 
-  // Mouth with teeth
   ctx.fillStyle = "#0a0a14";
   ctx.beginPath(); ctx.ellipse(0, r * 0.55, r * 0.42, r * 0.14, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = "#ffffff";
@@ -2955,7 +2936,6 @@ function drawBehemoth(b, rage) {
     ctx.closePath(); ctx.fill();
   }
 
-  // Small side eyes
   ctx.fillStyle = eyeCol;
   for (const s of [-1, 1]) {
     ctx.beginPath(); ctx.arc(s * r * 0.5, -r * 0.35, r * 0.08, 0, TAU); ctx.fill();
@@ -2964,7 +2944,6 @@ function drawBehemoth(b, rage) {
     ctx.fillStyle = eyeCol;
   }
 
-  // Rivets
   ctx.fillStyle = "rgba(255,255,255,.5)";
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + Math.PI / 4;
@@ -2972,13 +2951,11 @@ function drawBehemoth(b, rage) {
   }
 }
 
-/* ---------- Boss HP bar + name ---------- */
 function drawBossHealth() {
   const b = G.boss;
   if (!b || b.entering) return;
   const bw = W - 160, bx = 80, by = 30;
 
-  // Boss name above bar
   ctx.textAlign = "center";
   ctx.font = "bold 12px ui-monospace, monospace";
   ctx.fillStyle = b.phase2 ? b.type.mainColRage : b.type.mainCol;
@@ -3043,7 +3020,6 @@ function drawPlayer(p) {
   ctx.restore();
 }
 
-/* ---------- Bullets (sprite-cached for enemy fire) ---------- */
 function drawBullets() {
   for (const b of G.pbullets) {
     ctx.globalAlpha = 0.4;
@@ -3218,7 +3194,6 @@ function drawHUD() {
     ctx.fillText(G.dailyLabel, W - 14, 66);
   }
 
-  // Zone name (small, under wave)
   if (G.state === "playing") {
     ctx.font = "bold 9px ui-monospace, monospace";
     ctx.fillStyle = (ZONES[G.zone] || ZONES[0]).accent;
