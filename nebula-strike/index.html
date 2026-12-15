@@ -92,6 +92,9 @@
           <button class="btn small" id="btnSettings">SETTINGS</button>
           <button class="btn small" id="btnHelp">HOW TO PLAY</button>
         </div>
+        <div class="row">
+          <button class="btn small" id="btnAchievements">ACHIEVEMENTS (0/16)</button>
+        </div>
         <div class="pad" id="padStatus">🎮 no controller detected</div>
         <div class="sub" id="versionLabel" style="letter-spacing:.3em; color:#5d688f; margin-top:-.5em"></div>
         <div class="row" style="margin-top:.4em; gap:.4em; align-items:center">
@@ -99,6 +102,13 @@
           <button class="btn small" id="lbFilter" style="min-width:auto; font-size:.6em; padding:.2em .6em; letter-spacing:.1em;">ALL</button>
         </div>
         <table class="lb" id="lbMenu"></table>
+      </div>
+
+      <div class="panel hidden" id="achievements">
+        <h2>ACHIEVEMENTS</h2>
+        <div class="sub" id="achCount" style="letter-spacing:.2em;"></div>
+        <div id="achList" style="width:100%; max-width:20em; max-height:52vh; overflow-y:auto; margin:.4em 0; padding:0 .3em; pointer-events:auto;"></div>
+        <button class="btn primary" id="btnAchBack" style="margin-top:.4em">BACK</button>
       </div>
 
       <div class="panel hidden" id="settings">
@@ -140,10 +150,11 @@
           <b>NOVA</b> &nbsp;X/Shift · X/Y button<br/>
           <b>PAUSE</b> &nbsp;P/Esc · Start<br/><br/>
           <b>POWERUPS</b><br/>
-          <b style="color:#4dd2ff">W</b> Weapon level up (L1→L2→L3)<br/>
-          <b style="color:#ff6b9d">M</b> Homing missiles<br/>
+          <b style="color:#4dd2ff">W</b> Weapon level up (L1→L4)<br/>
+          <b style="color:#ff6b9d">M</b> Homing missiles (+6, cap 12)<br/>
           <b style="color:#4dff9e">S</b> Shield charge<br/>
-          <b style="color:#ffd166">N</b> Nova bomb<br/><br/>
+          <b style="color:#ffd166">N</b> Nova bomb<br/>
+          <b style="color:#ff9f4d">R</b> Rear cannon (fires down)<br/><br/>
           <b>ZONES</b> &nbsp;5 sectors · 5 formations<br/>
           <b>BOSSES</b> &nbsp;Hive Queen · Sentinel · Behemoth<br/>
           Each has distinct weak points + attacks.<br/><br/>
@@ -196,7 +207,7 @@
    NEBULA STRIKE
    ============================================================ */
 
-const VERSION = "v2.0.0";
+const VERSION = "v2.1.0";
 const W = 480, H = 720;
 const COLS = 8, ROWS = 4;
 const SLOT_DX = 46, SLOT_DY = 44;
@@ -220,6 +231,50 @@ function R() {
 }
 const RR = (a, b) => a + R() * (b - a);
 const pick = arr => arr[Math.floor(R() * arr.length)];
+
+/* ---------- Achievements ---------- */
+const ACH_KEY = "nebula_strike_ach_v1";
+const ACHIEVEMENTS = [
+  { id:"first_blood",   name:"FIRST BLOOD",      desc:"Destroy your first enemy" },
+  { id:"chain_4",       name:"CHAIN REACTION",   desc:"Reach x4 chain multiplier" },
+  { id:"chain_8",       name:"CHAIN MASTER",     desc:"Reach x8 chain multiplier" },
+  { id:"wave_5",        name:"WAVE SURVIVOR",    desc:"Clear 5 waves in one run" },
+  { id:"wave_10",       name:"WAVE VETERAN",     desc:"Clear 10 waves in one run" },
+  { id:"boss_slayer",   name:"BOSS SLAYER",      desc:"Defeat your first boss" },
+  { id:"flawless",      name:"FLAWLESS",         desc:"Clear a wave without taking damage" },
+  { id:"nova_5",        name:"NOVA STRIKE",      desc:"Kill 5 enemies with one nova" },
+  { id:"crit_20",       name:"CRIT MASTER",      desc:"Hit 20 boss weak points in one run" },
+  { id:"armory_25",     name:"ARMORY",           desc:"Collect 25 powerups in one run" },
+  { id:"missile_10",    name:"MISSILE BARRAGE",  desc:"Fire 10 missiles in one run" },
+  { id:"arsenal_max",   name:"MAX ARSENAL",      desc:"Reach weapon level 4" },
+  { id:"graze_10",      name:"GRAZE ARTIST",     desc:"Graze 10 bullets in one run" },
+  { id:"no_hit_10",     name:"UNTOUCHABLE",      desc:"Clear 10 waves in a row without losing a life" },
+  { id:"daily_play",    name:"DAILY DEVOTEE",    desc:"Play a Daily Challenge" },
+  { id:"coop_play",     name:"CO-OP CADET",      desc:"Play a Co-op game" },
+];
+function loadAch() {
+  try { return JSON.parse(sessionStorage.getItem(ACH_KEY)) || {}; }
+  catch (e) { return {}; }
+}
+function saveAch(a) {
+  try { sessionStorage.setItem(ACH_KEY, JSON.stringify(a)); } catch (e) {}
+}
+function isAchUnlocked(id) {
+  return !!loadAch()[id];
+}
+function unlockAch(id) {
+  const a = loadAch();
+  if (a[id]) return false;
+  a[id] = Date.now();
+  saveAch(a);
+  const def = ACHIEVEMENTS.find(x => x.id === id);
+  if (def) {
+    toast("🏆 " + def.name);
+    Audio.achievement();
+  }
+  renderAchPanel();
+  return true;
+}
 
 /* ---------- Audio ---------- */
 const Audio = {
@@ -297,6 +352,11 @@ const Audio = {
     setTimeout(() => this.tone(660, 0.15, "triangle", 0.12), 120);
     setTimeout(() => this.tone(880, 0.3, "triangle", 0.14), 250);
     setTimeout(() => this.tone(1320, 0.45, "triangle", 0.14), 420);
+  },
+  achievement() {
+    this.tone(660, 0.1, "triangle", 0.13);
+    setTimeout(() => this.tone(880, 0.1, "triangle", 0.13), 90);
+    setTimeout(() => this.tone(1320, 0.25, "triangle", 0.14), 180);
   },
   playerHit() { this.tone(140, 0.42, "sawtooth", 0.2, 40); this.noise(0.5, 0.22, 80); },
   nova() { this.noise(0.65, 0.28, 100); this.tone(110, 0.65, "sine", 0.2, 30); },
@@ -448,6 +508,7 @@ const G = {
   grazeTimer: 0,
   bossDefeatTimer: 0, bossDefeatName: "", bossDefeatPts: 0,
   continueUsed: false, continued: false,
+  runStats: null,
 };
 
 const stars = [];
@@ -462,7 +523,8 @@ function makePlayer(id) {
     x: id === 0 ? W * 0.35 : W * 0.65, y: H - 84,
     vx: 0, vy: 0, r: 12, cool: 0,
     weaponLevel: 0, missiles: 0, missileTimer: 1.0,
-    shield: 0, nova: 0, invuln: 2.0, hitFlash: 0,
+    shield: 0, nova: 0, rear: 0,
+    invuln: 2.0, hitFlash: 0,
     alive: true, respawnTimer: 0,
     lives: diff.lives, novaHeld: false,
   };
@@ -733,7 +795,7 @@ function readPad(pad) {
     ax: clamp(ax, -1, 1),
     ay: clamp(ay, -1, 1),
     fire: p(0) || p(7) || p(5),
-    nova: b1 || p(2) || p(6),
+    nova: p(2) || p(6),
     back: b1,
     start: p(9) || p(8),
     dpadUp, dpadDown, dpadLeft, dpadRight,
@@ -821,6 +883,7 @@ const menuNav = { panel: null, index: 0 };
 function getCurrentPanelName() {
   if (!panels.settings.classList.contains("hidden")) return "settings";
   if (!panels.help.classList.contains("hidden")) return "help";
+  if (!panels.achievements.classList.contains("hidden")) return "achievements";
   if (!panels.pause.classList.contains("hidden")) return "pause";
   if (!panels.gameover.classList.contains("hidden")) return "gameover";
   if (!panels.menu.classList.contains("hidden")) return "menu";
@@ -837,6 +900,7 @@ function getPanelDefaultFocus(panelName, btns) {
     menu: "btnStart",
     settings: "btnSettingsBack",
     help: "btnHelpBack",
+    achievements: "btnAchBack",
     pause: "btnResume",
     gameover: "btnRetry",
   }[panelName];
@@ -890,7 +954,7 @@ function updatePadMenuNav() {
   }
 
   if (gs.backEdge) {
-    if (panelName === "settings" || panelName === "help") {
+    if (panelName === "settings" || panelName === "help" || panelName === "achievements") {
       saveSettings(settings);
       showPanel("menu");
       refreshMenuLabels();
@@ -909,17 +973,30 @@ const el = id => document.getElementById(id);
 const panels = {
   menu: el("menu"), help: el("help"), pause: el("pause"),
   gameover: el("gameover"), settings: el("settings"),
+  achievements: el("achievements"),
 };
 function showPanel(name) {
   for (const k in panels) panels[k].classList.toggle("hidden", k !== name);
 }
 function hidePanels() { for (const k in panels) panels[k].classList.add("hidden"); }
-let toastTimer = null;
+
+const toastQueue = [];
+let toastBusy = false;
 function toast(msg) {
+  toastQueue.push(msg);
+  if (!toastBusy) pumpToast();
+}
+function pumpToast() {
+  if (!toastQueue.length) { toastBusy = false; return; }
+  toastBusy = true;
+  const msg = toastQueue.shift();
   const t = el("toast");
-  t.textContent = msg; t.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => {
+    t.classList.remove("show");
+    setTimeout(pumpToast, 220);
+  }, 1800);
 }
 
 const LB_KEY = "nebula_strike_lb_v2";
@@ -953,6 +1030,29 @@ function renderLB(table, highlightIdx) {
   table.innerHTML = html;
 }
 
+function renderAchPanel() {
+  const a = loadAch();
+  let unlocked = 0;
+  let html = "";
+  for (const ach of ACHIEVEMENTS) {
+    const has = !!a[ach.id];
+    if (has) unlocked++;
+    html += `<div style="display:flex; align-items:flex-start; gap:.6em; padding:.4em .7em; margin:.15em 0; border-radius:.5em; ${
+      has ? 'background:rgba(77,255,158,.08); border:1px solid rgba(77,255,158,.28);'
+          : 'background:rgba(150,160,200,.05); border:1px solid rgba(150,160,200,.13);'
+    }">
+      <span style="font-size:1.05em; line-height:1;">${has ? '🏆' : '🔒'}</span>
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:.68em; font-weight:700; letter-spacing:.12em; color:${has ? '#d4ffe3' : '#7d88a8'};">${ach.name}</div>
+        <div style="font-size:.6em; color:${has ? '#9acfb3' : '#586280'}; letter-spacing:.04em; margin-top:.15em;">${ach.desc}</div>
+      </div>
+    </div>`;
+  }
+  el("achList").innerHTML = html;
+  el("achCount").textContent = unlocked + " / " + ACHIEVEMENTS.length + " UNLOCKED";
+  el("btnAchievements").textContent = "ACHIEVEMENTS (" + unlocked + "/" + ACHIEVEMENTS.length + ")";
+}
+
 const DAILY_KEY = "nebula_strike_daily_v2";
 function dailySeed() {
   const d = new Date();
@@ -984,6 +1084,8 @@ el("btnStart").onclick = () => { Audio.init(); Audio.resume(); startGame("normal
 el("btnDaily").onclick = () => { Audio.init(); Audio.resume(); startGame("daily"); };
 el("btnHelp").onclick = () => showPanel("help");
 el("btnHelpBack").onclick = () => { showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
+el("btnAchievements").onclick = () => { renderAchPanel(); showPanel("achievements"); };
+el("btnAchBack").onclick = () => { showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
 el("btnSettings").onclick = () => { showPanel("settings"); syncSettingsUI(); updatePadDebug(); };
 el("btnSettingsBack").onclick = () => { saveSettings(settings); showPanel("menu"); refreshMenuLabels(); };
 el("btnResume").onclick = () => togglePause();
@@ -1031,6 +1133,7 @@ function refreshMenuLabels() {
   el("versionLabel").textContent = VERSION;
   el("btnDifficulty").textContent = "DIFFICULTY: " + DIFFICULTY[settings.difficulty].label;
   el("lbFilter").textContent = (settings.lbFilter || "all").toUpperCase();
+  renderAchPanel();
 
   const conn = getConnectedPads();
   const coopBtn = el("btnCoop");
@@ -1159,6 +1262,10 @@ function startGame(mode) {
   G.grazeTimer = 0;
   G.bossDefeatTimer = 0; G.bossDefeatName = ""; G.bossDefeatPts = 0;
   G.continueUsed = false; G.continued = false;
+  G.runStats = {
+    kills: 0, waveCleared: 0, bossesKilled: 0, wavesNoHit: 0,
+    critHits: 0, powerupsCollected: 0, missilesFired: 0, grazes: 0,
+  };
 
   G.players = [makePlayer(0)];
   if (G.coop) G.players.push(makePlayer(1));
@@ -1167,10 +1274,12 @@ function startGame(mode) {
     seedRand(dailySeed());
     const streak = updateDailyStreak();
     G.dailyLabel = `DAILY ${dailyDateStr()} · STREAK ${streak}`;
+    unlockAch("daily_play");
   } else {
     seedRand((Math.random() * 0xFFFFFFFF) | 0);
     G.dailyLabel = "";
   }
+  if (G.coop) unlockAch("coop_play");
 
   hidePanels();
   startWave(1);
@@ -1196,7 +1305,6 @@ function tryContinue() {
 function startWave(n) {
   G.enemies = [];
   G.ebullets = [];
-  G.powerups = [];
   G.mines = [];
   G.boss = null;
   G.wave = n;
@@ -1325,7 +1433,6 @@ function gameOver() {
   el("nameInput").value = localStorage.getItem("nebula_strike_name") || "";
   el("nameInput").oninput = () => localStorage.setItem("nebula_strike_name", el("nameInput").value);
 
-  // Show continue if available: one continue per run, wave >= 2
   const canContinue = !G.continueUsed && G.wave >= 2;
   el("btnContinue").style.display = canContinue ? "inline-block" : "none";
 
@@ -1410,7 +1517,12 @@ function nextWave() {
     const perfectBonus = 300 + G.wave * 60;
     G.score += perfectBonus;
     popup(W / 2, H / 2 + 40, "NO-HIT BONUS +" + perfectBonus, "#4dff9e");
+    unlockAch("flawless");
+    G.runStats.wavesNoHit++;
+    if (G.runStats.wavesNoHit >= 10) unlockAch("no_hit_10");
   }
+  if (G.wave >= 5) unlockAch("wave_5");
+  if (G.wave >= 10) unlockAch("wave_10");
   addScore(bonus, W / 2, H / 2 - 40, "#4dd2ff");
   if (G.wave % 5 !== 4) spawnPowerup(RR(W * 0.2, W * 0.8), RR(200, 380));
   startWave(G.wave + 1);
@@ -1439,6 +1551,7 @@ function updatePlayer(p, dt) {
 
   if (p.invuln > 0) p.invuln -= dt;
   if (p.hitFlash > 0) p.hitFlash -= dt;
+  if (p.rear > 0) p.rear -= dt;
 
   const inp = getInputFor(p);
   const speed = 400;
@@ -1508,15 +1621,25 @@ function updatePlayer(p, dt) {
 function shoot(p) {
   const spd = 780;
   const lvl = p.weaponLevel;
+  const fwdCol = "#4dd2ff";
   if (lvl === 0) {
-    G.pbullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -spd, r: 4, dmg: 1 });
+    G.pbullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -spd, r: 4, dmg: 1, color: fwdCol });
   } else if (lvl === 1) {
-    G.pbullets.push({ x: p.x - 10, y: p.y - 14, vx: 0, vy: -spd, r: 4, dmg: 1 });
-    G.pbullets.push({ x: p.x + 10, y: p.y - 14, vx: 0, vy: -spd, r: 4, dmg: 1 });
+    G.pbullets.push({ x: p.x - 10, y: p.y - 14, vx: 0, vy: -spd, r: 4, dmg: 1, color: fwdCol });
+    G.pbullets.push({ x: p.x + 10, y: p.y - 14, vx: 0, vy: -spd, r: 4, dmg: 1, color: fwdCol });
+  } else if (lvl === 2) {
+    G.pbullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -spd, r: 4, dmg: 1, color: fwdCol });
+    G.pbullets.push({ x: p.x - 13, y: p.y - 10, vx: -70, vy: -spd * 0.95, r: 4, dmg: 1, color: fwdCol });
+    G.pbullets.push({ x: p.x + 13, y: p.y - 10, vx: 70, vy: -spd * 0.95, r: 4, dmg: 1, color: fwdCol });
   } else {
-    G.pbullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -spd, r: 4, dmg: 1 });
-    G.pbullets.push({ x: p.x - 13, y: p.y - 10, vx: -70, vy: -spd * 0.95, r: 4, dmg: 1 });
-    G.pbullets.push({ x: p.x + 13, y: p.y - 10, vx: 70, vy: -spd * 0.95, r: 4, dmg: 1 });
+    G.pbullets.push({ x: p.x, y: p.y - 16, vx: 0, vy: -spd, r: 4, dmg: 1, color: fwdCol });
+    G.pbullets.push({ x: p.x - 11, y: p.y - 13, vx: -90, vy: -spd * 0.94, r: 4, dmg: 1, color: fwdCol });
+    G.pbullets.push({ x: p.x + 11, y: p.y - 13, vx: 90, vy: -spd * 0.94, r: 4, dmg: 1, color: fwdCol });
+    G.pbullets.push({ x: p.x - 16, y: p.y - 8, vx: -190, vy: -spd * 0.88, r: 4, dmg: 1, color: fwdCol });
+    G.pbullets.push({ x: p.x + 16, y: p.y - 8, vx: 190, vy: -spd * 0.88, r: 4, dmg: 1, color: fwdCol });
+  }
+  if (p.rear > 0) {
+    G.pbullets.push({ x: p.x, y: p.y + 16, vx: 0, vy: spd * 0.85, r: 4, dmg: 1, color: "#ff9f4d" });
   }
   Audio.shoot();
   rumble(0, 0.06, 40, p.id);
@@ -1527,10 +1650,14 @@ function fireMissile(p) {
     x: p.x, y: p.y - 12,
     vx: 0, vy: -280,
     r: 6, dmg: 3,
-    life: 4.0,
+    life: 5.0,
     target: null,
   });
   Audio.tone(500, 0.15, "sawtooth", 0.1, 900);
+  if (G.runStats) {
+    G.runStats.missilesFired++;
+    if (G.runStats.missilesFired >= 10) unlockAch("missile_10");
+  }
 }
 
 function useNova(p) {
@@ -1543,7 +1670,11 @@ function useNova(p) {
   rumble(1.0, 0.9, 400, p.id);
 
   const snapshot = [...G.enemies];
-  for (const e of snapshot) damageEnemy(e, 3);
+  let novaKills = 0;
+  for (const e of snapshot) {
+    if (damageEnemy(e, 3)) novaKills++;
+  }
+  if (novaKills >= 5) unlockAch("nova_5");
   if (G.boss) { G.boss.hp -= 12; G.boss.hitFlash = 0.3; }
 
   G.rings.push({ x: p.x, y: p.y, r: 10, maxR: 340, life: 0.6, max: 0.6, color: "#9df3ff" });
@@ -1629,6 +1760,7 @@ function hitPlayer(p) {
   p.lives--;
   G.waveNoHit = false;
   G.combo = 0; G.comboTimer = 0;
+  if (G.runStats) G.runStats.wavesNoHit = 0;
   p.vx = p.vy = 0;
   p.alive = false;
   p.respawnTimer = 1.5;
@@ -1982,6 +2114,11 @@ function damageEnemy(e, dmg) {
     Audio.comboUp(mult);
   }
 
+  if (G.runStats) G.runStats.kills++;
+  unlockAch("first_blood");
+  if (mult >= 4) unlockAch("chain_4");
+  if (mult >= 8) unlockAch("chain_8");
+
   explode(e.x, e.y, e.def.color, 14);
   Audio.explosion();
   G.shake = Math.max(G.shake, 5);
@@ -2067,6 +2204,9 @@ function updateBoss(dt) {
         const pts = 2500 + G.wave * 400;
         G.score += pts;
         addScore(pts, b.x, b.y, b.type.mainColRage);
+
+        if (G.runStats) G.runStats.bossesKilled++;
+        unlockAch("boss_slayer");
 
         G.bossDefeatTimer = 2.2;
         G.bossDefeatName = b.type.name;
@@ -2287,6 +2427,10 @@ function damageBoss(dmg, hitType) {
   if (hitType === "eye") {
     popup(b.x, b.y - b.r - 20, "CRIT!", "#ffd166");
     Audio.tone(900, 0.08, "triangle", 0.12, 1400);
+    if (G.runStats) {
+      G.runStats.critHits++;
+      if (G.runStats.critHits >= 20) unlockAch("crit_20");
+    }
   }
 
   if (b.hp <= 0) {
@@ -2302,7 +2446,9 @@ function updateBullets(dt) {
     const b = G.pbullets[i];
     b.x += b.vx * dt;
     b.y += b.vy * dt;
-    if (b.y < -20 || b.x < -30 || b.x > W + 30) { G.pbullets.splice(i, 1); continue; }
+    if (b.y < -20 || b.y > H + 20 || b.x < -30 || b.x > W + 30) {
+      G.pbullets.splice(i, 1); continue;
+    }
 
     let hit = false;
     for (let j = G.enemies.length - 1; j >= 0; j--) {
@@ -2350,6 +2496,10 @@ function updateBullets(dt) {
         G.score += gpts;
         popup(p.x, p.y - 28, "GRAZE +" + gpts, "#9df3ff");
         Audio.graze();
+        if (G.runStats) {
+          G.runStats.grazes++;
+          if (G.runStats.grazes >= 10) unlockAch("graze_10");
+        }
       }
     }
   }
@@ -2473,6 +2623,7 @@ const PU_TYPES = [
   { id:"missile", color:"#ff6b9d", label:"M" },
   { id:"shield",  color:"#4dff9e", label:"S" },
   { id:"nova",    color:"#ffd166", label:"N" },
+  { id:"rear",    color:"#ff9f4d", label:"R" },
 ];
 
 function spawnPowerup(x, y) {
@@ -2505,16 +2656,17 @@ function updatePowerups(dt) {
 function collectPowerup(p, pl) {
   switch (p.type) {
     case "weapon":
-      if (pl.weaponLevel < 2) {
+      if (pl.weaponLevel < 3) {
         pl.weaponLevel++;
         popup(pl.x, pl.y - 34, "WEAPON L" + (pl.weaponLevel + 1), "#4dd2ff");
+        if (pl.weaponLevel === 3) unlockAch("arsenal_max");
       } else {
         G.score += 200;
         popup(pl.x, pl.y - 34, "MAX +200", "#4dd2ff");
       }
       break;
     case "missile":
-      pl.missiles = Math.min(8, pl.missiles + 4);
+      pl.missiles = Math.min(12, pl.missiles + 6);
       popup(pl.x, pl.y - 34, "MISSILES x" + pl.missiles, "#ff6b9d");
       break;
     case "shield":
@@ -2525,10 +2677,18 @@ function collectPowerup(p, pl) {
       pl.nova = Math.min(3, pl.nova + 1);
       popup(pl.x, pl.y - 34, "NOVA BOMB", "#ffd166");
       break;
+    case "rear":
+      pl.rear = Math.min(24, pl.rear + 18);
+      popup(pl.x, pl.y - 34, "REAR CANNON", "#ff9f4d");
+      break;
   }
   G.score += 50;
   Audio.powerup();
   rumble(0.3, 0.4, 110, pl.id);
+  if (G.runStats) {
+    G.runStats.powerupsCollected++;
+    if (G.runStats.powerupsCollected >= 25) unlockAch("armory_25");
+  }
   if (settings.particles) {
     for (let i = 0; i < 10; i++) {
       const a = RR(0, TAU), sp = RR(30, 150);
@@ -3257,6 +3417,15 @@ function drawPlayer(p) {
   ctx.fillStyle = p.color;
   ctx.beginPath(); ctx.arc(0, -3, 3.4, 0, TAU); ctx.fill();
 
+  if (p.rear > 0) {
+    ctx.fillStyle = "#ff9f4d";
+    ctx.beginPath();
+    ctx.moveTo(0, 14);
+    ctx.lineTo(-4, 8);
+    ctx.lineTo(4, 8);
+    ctx.closePath(); ctx.fill();
+  }
+
   for (let i = 0; i < p.shield; i++) {
     ctx.strokeStyle = `rgba(77,255,158,${0.75 - i * 0.18})`;
     ctx.lineWidth = 2;
@@ -3268,8 +3437,9 @@ function drawPlayer(p) {
 
 function drawBullets() {
   for (const b of G.pbullets) {
+    const col = b.color || "#4dd2ff";
     ctx.globalAlpha = 0.4;
-    ctx.fillStyle = "#4dd2ff";
+    ctx.fillStyle = col;
     ctx.fillRect(b.x - 4, b.y - 12, 8, 24);
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#ffffff";
@@ -3486,8 +3656,8 @@ function drawHUD() {
     ctx.font = "bold 10px ui-monospace, monospace";
     ctx.fillText("WPN", x, H - 22);
     const wlvl = p.weaponLevel;
-    for (let l = 0; l < 3; l++) {
-      const lx = (i === 0 ? 42 + l * 10 : W - 42 - l * 10);
+    for (let l = 0; l < 4; l++) {
+      const lx = (i === 0 ? 46 + l * 10 : W - 46 - l * 10);
       ctx.fillStyle = l <= wlvl ? "#4dd2ff" : "rgba(77,210,255,.18)";
       ctx.fillRect(lx - 4, H - 26, 8, 5);
     }
@@ -3507,6 +3677,25 @@ function drawHUD() {
       ctx.font = "bold 10px ui-monospace, monospace";
       ctx.fillText("N x" + p.nova, x + (i === 0 ? 120 : -120), H - 8);
     }
+  }
+
+  const p0 = G.players[0];
+  if (p0) {
+    const bars = [];
+    if (p0.twin > 0)  bars.push({ label: "TWIN",  v: p0.twin,  c: "#4dd2ff", max: 24 });
+    if (p0.rapid > 0) bars.push({ label: "RAPID", v: p0.rapid, c: "#7c5cff", max: 24 });
+    if (p0.rear > 0)  bars.push({ label: "REAR",  v: p0.rear,  c: "#ff9f4d", max: 24 });
+    bars.forEach((b, i) => {
+      const y = H - 16 - i * 16;
+      ctx.textAlign = "left";
+      ctx.font = "bold 10px ui-monospace, monospace";
+      ctx.fillStyle = b.c;
+      ctx.fillText(b.label, 14, y + 4);
+      ctx.fillStyle = "rgba(255,255,255,.12)";
+      ctx.fillRect(54, y - 2, 70, 5);
+      ctx.fillStyle = b.c;
+      ctx.fillRect(54, y - 2, 70 * clamp(b.v / b.max, 0, 1), 5);
+    });
   }
 
   ctx.textAlign = "center";
