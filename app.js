@@ -154,7 +154,9 @@
     { Name: 'Microsoft Practice Exams', Stack: 'live site \u00b7 education', Category: 'apps' },
     { Name: 'Pulseboard', Stack: 'TypeScript \u00b7 in progress', Category: 'apps' },
     { Name: 'Hyperdrop', Stack: 'game \u00b7 canvas', Category: 'apps' },
-    { Name: 'Jobvania', Stack: 'game \u00b7 satire', Category: 'apps' }
+    { Name: 'Jobvania', Stack: 'game \u00b7 satire', Category: 'apps' },
+    { Name: 'Sudoku', Stack: 'game \u00b7 puzzle', Category: 'apps' },
+    { Name: 'Nebula Strike', Stack: 'game \u00b7 arcade', Category: 'apps' }
   ];
 
   var SKILLS = [
