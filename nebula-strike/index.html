@@ -29,8 +29,9 @@
     background:linear-gradient(180deg, rgba(77,210,255,.16), rgba(77,210,255,.05));
     color:#dff4ff; padding:.55em 1.3em; border-radius:.5em; font:inherit;
     font-size:.85em; letter-spacing:.14em; transition:.15s; min-width:10em; font-family:inherit; }
-  .btn:hover, .btn:focus{ background:linear-gradient(180deg, rgba(77,210,255,.35), rgba(77,210,255,.12));
-    box-shadow:0 0 22px rgba(77,210,255,.4); outline:none; transform:translateY(-1px); }
+  .btn:hover, .btn:focus, .btn:focus-visible{ background:linear-gradient(180deg, rgba(77,210,255,.35), rgba(77,210,255,.12));
+    box-shadow:0 0 22px rgba(77,210,255,.4); outline:none; transform:translateY(-1px);
+    border-color:#ffd166; }
   .btn.primary{ border-color:var(--accent); color:#fff; font-weight:700; }
   .btn.danger{ border-color:rgba(255,77,109,.6); color:#ffd9e0;
     background:linear-gradient(180deg, rgba(255,77,109,.2), rgba(255,77,109,.05)); }
@@ -93,7 +94,10 @@
         </div>
         <div class="pad" id="padStatus">🎮 no controller detected</div>
         <div class="sub" id="versionLabel" style="letter-spacing:.3em; color:#5d688f; margin-top:-.5em"></div>
-        <h2 style="margin-top:.4em; font-size:.8em;">LEADERBOARD</h2>
+        <div class="row" style="margin-top:.4em; gap:.4em; align-items:center">
+          <span style="color:#7f8bb5; letter-spacing:.2em; font-size:.75em;">LEADERBOARD</span>
+          <button class="btn small" id="lbFilter" style="min-width:auto; font-size:.6em; padding:.2em .6em; letter-spacing:.1em;">ALL</button>
+        </div>
         <table class="lb" id="lbMenu"></table>
       </div>
 
@@ -111,6 +115,14 @@
           <label>PARTICLES</label>
           <button class="btn small toggle-on" id="particlesToggle">ON</button>
         </div>
+        <div class="setting-row">
+          <label>AUTO-FIRE</label>
+          <button class="btn small toggle-off" id="autoFireToggle">OFF</button>
+        </div>
+        <div class="setting-row">
+          <label>FULLSCREEN</label>
+          <button class="btn small toggle-off" id="fullscreenToggle">OFF</button>
+        </div>
         <div class="setting-row" style="flex-direction:column; align-items:flex-start; gap:.25em; text-align:left">
           <label>LIVE GAMEPAD TEST</label>
           <div id="padDebug" style="font-size:.66em; color:#7f8bb5; letter-spacing:.05em; line-height:1.5; min-width:14em; text-align:left">
@@ -125,7 +137,7 @@
         <div class="keys">
           <b>MOVE</b> &nbsp;Arrows/WASD · Stick/D-pad<br/>
           <b>FIRE</b> &nbsp;Space · A · RT · Hold mouse<br/>
-          <b>NOVA</b> &nbsp;X/Shift · B/X button<br/>
+          <b>NOVA</b> &nbsp;X/Shift · X/Y button<br/>
           <b>PAUSE</b> &nbsp;P/Esc · Start<br/><br/>
           <b>POWERUPS</b><br/>
           <b style="color:#4dd2ff">W</b> Weapon level up (L1→L2→L3)<br/>
@@ -134,7 +146,8 @@
           <b style="color:#ffd166">N</b> Nova bomb<br/><br/>
           <b>ZONES</b> &nbsp;5 sectors · 5 formations<br/>
           <b>BOSSES</b> &nbsp;Hive Queen · Sentinel · Behemoth<br/>
-          Each has distinct weak points + attacks.<br/>
+          Each has distinct weak points + attacks.<br/><br/>
+          <b>CONTINUE</b> &nbsp;One per run — restarts wave, halves score.<br/>
           On death, enemies retreat so you can respawn cleanly.
         </div>
         <button class="btn primary" id="btnHelpBack" style="margin-top:.4em">BACK</button>
@@ -159,6 +172,7 @@
         <table class="lb" id="lbOver"></table>
         <div class="row" style="margin-top:.4em">
           <button class="btn primary" id="btnRetry">RETRY</button>
+          <button class="btn" id="btnContinue" style="display:none; border-color:#ffd166; color:#ffd166;">CONTINUE ½</button>
           <button class="btn" id="btnMenu">MENU</button>
         </div>
       </div>
@@ -182,13 +196,14 @@
    NEBULA STRIKE
    ============================================================ */
 
-const VERSION = "v1.9.0";
+const VERSION = "v2.0.0";
 const W = 480, H = 720;
 const COLS = 8, ROWS = 4;
 const SLOT_DX = 46, SLOT_DY = 44;
 const SLOT_X0 = (W - (COLS - 1) * SLOT_DX) / 2;
 const SLOT_Y0 = 118;
 const TAU = Math.PI * 2;
+const BOSS_INTRO_DURATION = 2.5;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const expLerp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
@@ -270,6 +285,12 @@ const Audio = {
   },
   comboUp(mult) { this.tone(400 + mult * 110, 0.1, "triangle", 0.12); },
   bossEnrage() { this.noise(0.5, 0.28, 60); this.tone(65, 0.5, "sawtooth", 0.2, 30); },
+  bossWarning() {
+    this.tone(440, 0.25, "sawtooth", 0.12);
+    setTimeout(() => this.tone(880, 0.25, "sawtooth", 0.14), 250);
+    setTimeout(() => this.tone(440, 0.25, "sawtooth", 0.12), 500);
+    setTimeout(() => this.tone(880, 0.4, "sawtooth", 0.16), 750);
+  },
   bossDefeat() {
     this.noise(0.6, 0.25, 60);
     this.tone(440, 0.15, "triangle", 0.12);
@@ -284,8 +305,16 @@ const Audio = {
     setTimeout(() => this.tone(800, 0.1, "sine", 0.09), 100);
     setTimeout(() => this.tone(1050, 0.22, "sine", 0.09), 210);
   },
+  waveStart() {
+    this.tone(400, 0.1, "triangle", 0.1);
+    setTimeout(() => this.tone(600, 0.1, "triangle", 0.1), 90);
+    setTimeout(() => this.tone(800, 0.16, "triangle", 0.12), 180);
+  },
   graze() { this.tone(1400, 0.04, "sine", 0.05); },
   gameOver() { this.tone(220, 0.9, "sawtooth", 0.16, 55); this.noise(0.9, 0.18, 60); },
+  menuMove() { this.tone(520, 0.03, "sine", 0.05); },
+  menuSelect() { this.tone(660, 0.06, "sine", 0.08); },
+  menuBack() { this.tone(400, 0.06, "sine", 0.08); },
 };
 
 /* ---------- Settings ---------- */
@@ -299,6 +328,7 @@ function saveSettings(s) {
 }
 const settings = Object.assign({
   volume: 0.5, shake: true, particles: true, difficulty: "normal", coop: false,
+  autoFire: false, lbFilter: "all",
 }, loadSettings());
 Audio.volume = settings.volume;
 
@@ -417,6 +447,7 @@ const G = {
   zone: 0,
   grazeTimer: 0,
   bossDefeatTimer: 0, bossDefeatName: "", bossDefeatPts: 0,
+  continueUsed: false, continued: false,
 };
 
 const stars = [];
@@ -692,16 +723,20 @@ function readPad(pad) {
   if (Math.abs(ay) < dz) ay = 0; else ay = (ay - Math.sign(ay) * dz) / (1 - dz);
   const b = pad.buttons;
   const p = i => !!(b[i] && b[i].pressed);
-  if (p(14)) ax = -1;
-  if (p(15)) ax = 1;
-  if (p(12)) ay = -1;
-  if (p(13)) ay = 1;
+  const dpadUp = p(12), dpadDown = p(13), dpadLeft = p(14), dpadRight = p(15);
+  if (dpadLeft) ax = -1;
+  if (dpadRight) ax = 1;
+  if (dpadUp) ay = -1;
+  if (dpadDown) ay = 1;
+  const b1 = p(1);
   return {
     ax: clamp(ax, -1, 1),
     ay: clamp(ay, -1, 1),
     fire: p(0) || p(7) || p(5),
-    nova: p(1) || p(2) || p(6),
+    nova: b1 || p(2) || p(6),
+    back: b1,
     start: p(9) || p(8),
+    dpadUp, dpadDown, dpadLeft, dpadRight,
     id: pad.id || "Controller",
   };
 }
@@ -711,13 +746,25 @@ function updateGamepads() {
     const pad = connected[playerId];
     if (!pad) { gpStates[playerId] = null; gpPrev[playerId] = null; continue; }
     const cur = readPad(pad);
-    const prev = gpPrev[playerId] || { fire: false, nova: false, start: false };
+    const prev = gpPrev[playerId] || {
+      fire: false, nova: false, start: false, back: false,
+      dpadUp: false, dpadDown: false, dpadLeft: false, dpadRight: false,
+    };
     cur.fireEdge = cur.fire && !prev.fire;
     cur.novaEdge = cur.nova && !prev.nova;
     cur.startEdge = cur.start && !prev.start;
+    cur.backEdge = cur.back && !prev.back;
+    cur.dpadUpEdge = cur.dpadUp && !prev.dpadUp;
+    cur.dpadDownEdge = cur.dpadDown && !prev.dpadDown;
+    cur.dpadLeftEdge = cur.dpadLeft && !prev.dpadLeft;
+    cur.dpadRightEdge = cur.dpadRight && !prev.dpadRight;
     cur.controllerType = detectControllerType(pad.id);
     gpStates[playerId] = cur;
-    gpPrev[playerId] = { fire: cur.fire, nova: cur.nova, start: cur.start };
+    gpPrev[playerId] = {
+      fire: cur.fire, nova: cur.nova, start: cur.start, back: cur.back,
+      dpadUp: cur.dpadUp, dpadDown: cur.dpadDown,
+      dpadLeft: cur.dpadLeft, dpadRight: cur.dpadRight,
+    };
   }
 }
 window.addEventListener("gamepadconnected", e => {
@@ -765,9 +812,92 @@ function handleGlobalPadEdges() {
     if (gs.startEdge) {
       if (G.state === "playing" || G.state === "paused") togglePause();
     }
-    if (gs.fireEdge && i === 0) {
-      if (G.state === "menu") startGame("normal");
-      else if (G.state === "gameover" && G.goLock <= 0) startGame(G.mode);
+  }
+}
+
+/* ---------- Gamepad menu navigation ---------- */
+const menuNav = { panel: null, index: 0 };
+
+function getCurrentPanelName() {
+  if (!panels.settings.classList.contains("hidden")) return "settings";
+  if (!panels.help.classList.contains("hidden")) return "help";
+  if (!panels.pause.classList.contains("hidden")) return "pause";
+  if (!panels.gameover.classList.contains("hidden")) return "gameover";
+  if (!panels.menu.classList.contains("hidden")) return "menu";
+  return null;
+}
+function getPanelButtons(panelName) {
+  const panel = panels[panelName];
+  if (!panel) return [];
+  return Array.from(panel.querySelectorAll("button:not(:disabled)"))
+    .filter(el => el.offsetParent !== null);
+}
+function getPanelDefaultFocus(panelName, btns) {
+  const preferred = {
+    menu: "btnStart",
+    settings: "btnSettingsBack",
+    help: "btnHelpBack",
+    pause: "btnResume",
+    gameover: "btnRetry",
+  }[panelName];
+  if (preferred) {
+    const idx = btns.findIndex(b => b.id === preferred);
+    if (idx >= 0) return idx;
+  }
+  return 0;
+}
+function updatePadMenuNav() {
+  const gs = gpStates[0];
+  if (!gs) return;
+  const panelName = getCurrentPanelName();
+  if (!panelName) { menuNav.panel = null; return; }
+
+  const btns = getPanelButtons(panelName);
+  if (!btns.length) return;
+
+  if (menuNav.panel !== panelName) {
+    menuNav.panel = panelName;
+    menuNav.index = getPanelDefaultFocus(panelName, btns);
+    try { btns[menuNav.index].focus(); } catch (e) {}
+  }
+
+  if (menuNav.index >= btns.length) menuNav.index = 0;
+
+  const moveDown = gs.dpadDownEdge || gs.dpadRightEdge;
+  const moveUp = gs.dpadUpEdge || gs.dpadLeftEdge;
+
+  if (moveDown) {
+    menuNav.index = (menuNav.index + 1) % btns.length;
+    try { btns[menuNav.index].focus(); } catch (e) {}
+    Audio.menuMove();
+  }
+  if (moveUp) {
+    menuNav.index = (menuNav.index - 1 + btns.length) % btns.length;
+    try { btns[menuNav.index].focus(); } catch (e) {}
+    Audio.menuMove();
+  }
+
+  if (gs.fireEdge) {
+    if (panelName === "gameover" && G.goLock > 0) {
+      // ignore during lock
+    } else {
+      const target = btns[menuNav.index];
+      if (target) {
+        Audio.menuSelect();
+        target.click();
+      }
+    }
+  }
+
+  if (gs.backEdge) {
+    if (panelName === "settings" || panelName === "help") {
+      saveSettings(settings);
+      showPanel("menu");
+      refreshMenuLabels();
+      Audio.menuBack();
+    } else if (panelName === "pause") {
+      togglePause();
+      Audio.menuBack();
     }
   }
 }
@@ -795,16 +925,20 @@ function toast(msg) {
 const LB_KEY = "nebula_strike_lb_v2";
 function loadLB() { try { return JSON.parse(localStorage.getItem(LB_KEY)) || []; } catch (e) { return []; } }
 function saveLB(list) { try { localStorage.setItem(LB_KEY, JSON.stringify(list.slice(0, 12))); } catch (e) {} }
-function addScore(name, score, wave, mode, coop, diffKey) {
+function addScore(name, score, wave, mode, coop, diffKey, continued) {
   const list = loadLB();
   list.push({ name: (name || "AAA").toUpperCase().slice(0, 8), score, wave,
-              mode, coop: !!coop, diff: diffKey, date: Date.now() });
+              mode, coop: !!coop, diff: diffKey, continued: !!continued, date: Date.now() });
   list.sort((a, b) => b.score - a.score);
   saveLB(list);
   return list;
 }
 function renderLB(table, highlightIdx) {
-  const list = loadLB().slice(0, 8);
+  let list = loadLB();
+  if (settings.lbFilter !== "all") {
+    list = list.filter(e => (e.diff || "normal") === settings.lbFilter);
+  }
+  list = list.slice(0, 8);
   let html = "<tr><th>#</th><th>NAME</th><th>W</th><th style='text-align:right'>SCORE</th></tr>";
   if (!list.length) {
     html += "<tr><td colspan='4' style='color:#5d688f;text-align:center;padding:.8em'>— no scores yet —</td></tr>";
@@ -812,7 +946,7 @@ function renderLB(table, highlightIdx) {
   list.forEach((e, i) => {
     const cls = i === highlightIdx ? " class='me'" : "";
     const tags = (e.mode === "daily" ? "★" : "") + (e.coop ? "ⓘ" : "") +
-                 (e.diff === "hardcore" ? "!" : "");
+                 (e.diff === "hardcore" ? "!" : "") + (e.continued ? "+" : "");
     html += `<tr${cls}><td class="rank">${i + 1}</td><td>${e.name}${tags}</td>` +
             `<td class="rank">${e.wave}</td><td class="sc">${e.score.toLocaleString()}</td></tr>`;
   });
@@ -857,15 +991,18 @@ el("btnQuit").onclick = () => { G.state = "menu"; showPanel("menu"); renderLB(el
 el("btnRetry").onclick = () => startGame(G.mode);
 el("btnMenu").onclick = () => { G.state = "menu"; showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
 el("pauseBtn").onclick = () => togglePause();
+el("btnContinue").onclick = () => tryContinue();
+
 el("btnSave").onclick = () => {
   const name = el("nameInput").value.trim() || "AAA";
-  const list = addScore(name, G.score, G.wave, G.mode, G.coop, settings.difficulty);
-  const idx = list.findIndex(e => e.score === G.score && e.name === name.toUpperCase().slice(0, 8));
+  const list = addScore(name, G.score, G.wave, G.mode, G.coop, settings.difficulty, G.continued);
+  const idx = list.findIndex(e => e.score === G.score && e.name === name.toUpperCase().slice(0, 8) && e.continued === G.continued);
   el("goEntry").style.display = "none";
   renderLB(el("lbOver"));
   if (idx >= 0) renderLB(el("lbOver"), idx);
   toast("Score saved!");
 };
+
 el("btnDifficulty").onclick = () => {
   const order = ["casual", "normal", "hardcore"];
   let i = order.indexOf(settings.difficulty);
@@ -874,16 +1011,26 @@ el("btnDifficulty").onclick = () => {
   diff = DIFFICULTY[settings.difficulty];
   saveSettings(settings);
   refreshMenuLabels();
+  renderLB(el("lbMenu"));
 };
 el("btnCoop").onclick = () => {
   settings.coop = !settings.coop;
   saveSettings(settings);
   refreshMenuLabels();
 };
+const LB_FILTERS = ["all", "casual", "normal", "hardcore"];
+el("lbFilter").onclick = () => {
+  const idx = LB_FILTERS.indexOf(settings.lbFilter);
+  settings.lbFilter = LB_FILTERS[(idx + 1) % LB_FILTERS.length];
+  saveSettings(settings);
+  el("lbFilter").textContent = settings.lbFilter.toUpperCase();
+  renderLB(el("lbMenu"));
+};
 
 function refreshMenuLabels() {
   el("versionLabel").textContent = VERSION;
   el("btnDifficulty").textContent = "DIFFICULTY: " + DIFFICULTY[settings.difficulty].label;
+  el("lbFilter").textContent = (settings.lbFilter || "all").toUpperCase();
 
   const conn = getConnectedPads();
   const coopBtn = el("btnCoop");
@@ -934,7 +1081,7 @@ function updatePadDebug() {
   box.innerHTML =
     `<div style="color:#a8b3d0;margin-bottom:.3em">Detected: <b style="color:#4dd2ff">${typeLabel}</b></div>` +
     `AX: <b>${gs.ax.toFixed(2)}</b> &nbsp; AY: <b>${gs.ay.toFixed(2)}</b><br/>` +
-    `FIRE(A/RT): ${dot(gs.fire)} &nbsp; NOVA(B/X): ${dot(gs.nova)} &nbsp; START: ${dot(gs.start)}`;
+    `FIRE: ${dot(gs.fire)} &nbsp; NOVA: ${dot(gs.nova)} &nbsp; BACK: ${dot(gs.back)} &nbsp; START: ${dot(gs.start)}`;
 }
 
 function syncSettingsUI() {
@@ -945,6 +1092,13 @@ function syncSettingsUI() {
   el("particlesToggle").textContent = settings.particles ? "ON" : "OFF";
   el("particlesToggle").classList.toggle("toggle-on", settings.particles);
   el("particlesToggle").classList.toggle("toggle-off", !settings.particles);
+  el("autoFireToggle").textContent = settings.autoFire ? "ON" : "OFF";
+  el("autoFireToggle").classList.toggle("toggle-on", settings.autoFire);
+  el("autoFireToggle").classList.toggle("toggle-off", !settings.autoFire);
+  const isFs = !!document.fullscreenElement;
+  el("fullscreenToggle").textContent = isFs ? "ON" : "OFF";
+  el("fullscreenToggle").classList.toggle("toggle-on", isFs);
+  el("fullscreenToggle").classList.toggle("toggle-off", !isFs);
 }
 el("volSlider").oninput = e => {
   settings.volume = e.target.value / 100;
@@ -961,6 +1115,24 @@ el("particlesToggle").onclick = () => {
   saveSettings(settings);
   syncSettingsUI();
 };
+el("autoFireToggle").onclick = () => {
+  settings.autoFire = !settings.autoFire;
+  saveSettings(settings);
+  syncSettingsUI();
+};
+el("fullscreenToggle").onclick = () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+};
+document.addEventListener("fullscreenchange", () => {
+  const isFs = !!document.fullscreenElement;
+  el("fullscreenToggle").textContent = isFs ? "ON" : "OFF";
+  el("fullscreenToggle").classList.toggle("toggle-on", isFs);
+  el("fullscreenToggle").classList.toggle("toggle-off", !isFs);
+});
 
 /* ============================================================
    GAME FLOW
@@ -986,6 +1158,7 @@ function startGame(mode) {
   G.zone = 0;
   G.grazeTimer = 0;
   G.bossDefeatTimer = 0; G.bossDefeatName = ""; G.bossDefeatPts = 0;
+  G.continueUsed = false; G.continued = false;
 
   G.players = [makePlayer(0)];
   if (G.coop) G.players.push(makePlayer(1));
@@ -1001,6 +1174,23 @@ function startGame(mode) {
 
   hidePanels();
   startWave(1);
+}
+
+function tryContinue() {
+  if (G.continueUsed) return;
+  G.continueUsed = true;
+  G.continued = true;
+  G.score = Math.floor(G.score * 0.5);
+  G.players = [makePlayer(0)];
+  if (G.coop) G.players.push(makePlayer(1));
+  G.pendingGameOver = false;
+  G.gameOverTimer = 0;
+  G.state = "playing";
+  G.waveNoHit = true;
+  hidePanels();
+  Audio.waveStart();
+  startWave(G.wave);
+  toast("CONTINUED — score halved");
 }
 
 function startWave(n) {
@@ -1023,12 +1213,12 @@ function startWave(n) {
     spawnBoss(n, bossType);
     G.bannerText = "WARNING";
     G.bannerSub = bossType.name + " · " + zone.name;
-    Audio.bossEnrage();
   } else {
     const formation = pick(FORMATIONS);
     spawnFormation(n, formation);
     G.bannerText = "WAVE " + n;
     G.bannerSub = zone.name + " · " + formation.name;
+    Audio.waveStart();
   }
   G.waveBanner = 2.0;
   G.diveTimer = 2.6;
@@ -1080,9 +1270,10 @@ function spawnBoss(wave, bossType) {
   const hp = Math.round((bossType.hpBase + wave * bossType.hpPerWave) * diff.bossHpMul);
   const boss = {
     type: bossType,
-    x: W / 2, y: -140,
+    x: W / 2, y: -160,
     hp, maxHp: hp, r: bossType.r,
     t: 0, entering: true,
+    introWait: BOSS_INTRO_DURATION,
     hitFlash: 0, phase2: false,
     deathChain: 0, deathTimer: 0,
     attackTimers: { primary: 1.6, secondary: 4.0, tertiary: 0.8 },
@@ -1094,6 +1285,7 @@ function spawnBoss(wave, bossType) {
     ];
   }
   G.boss = boss;
+  Audio.bossWarning();
 }
 
 function togglePause() {
@@ -1133,6 +1325,10 @@ function gameOver() {
   el("nameInput").value = localStorage.getItem("nebula_strike_name") || "";
   el("nameInput").oninput = () => localStorage.setItem("nebula_strike_name", el("nameInput").value);
 
+  // Show continue if available: one continue per run, wave >= 2
+  const canContinue = !G.continueUsed && G.wave >= 2;
+  el("btnContinue").style.display = canContinue ? "inline-block" : "none";
+
   renderLB(el("lbOver"));
   showPanel("gameover");
   rumble(0.9, 0.7, 320);
@@ -1144,6 +1340,7 @@ function gameOver() {
 function update(dt) {
   updateGamepads();
   handleGlobalPadEdges();
+  updatePadMenuNav();
 
   el("pauseBtn").style.display = (G.state === "playing") ? "block" : "none";
 
@@ -1192,7 +1389,6 @@ function update(dt) {
     if (G.comboTimer <= 0) G.combo = 0;
   }
 
-  // Wave progression — boss defeat celebration takes priority
   if (G.bossDefeatTimer > 0 && !G.pendingGameOver) {
     G.bossDefeatTimer -= dt;
     if (G.bossDefeatTimer <= 0 && G.enemies.length === 0 && !G.boss) {
@@ -1265,7 +1461,8 @@ function updatePlayer(p, dt) {
 
   p.cool -= dt;
   const fireRate = 0.165;
-  if (inp.fire && p.cool <= 0) {
+  const firing = inp.fire || settings.autoFire;
+  if (firing && p.cool <= 0) {
     p.cool = fireRate;
     shoot(p);
   }
@@ -1843,6 +2040,11 @@ function updateBoss(dt) {
   b.t += dt;
   if (b.hitFlash > 0) b.hitFlash -= dt;
 
+  if (b.introWait > 0) {
+    b.introWait -= dt;
+    return;
+  }
+
   if (b.deathChain > 0) {
     b.deathTimer -= dt;
     if (b.deathTimer <= 0) {
@@ -1866,13 +2068,11 @@ function updateBoss(dt) {
         G.score += pts;
         addScore(pts, b.x, b.y, b.type.mainColRage);
 
-        // Celebration state — banner, sound, and wave gate
         G.bossDefeatTimer = 2.2;
         G.bossDefeatName = b.type.name;
         G.bossDefeatPts = pts;
         Audio.bossDefeat();
 
-        // Clean up any remaining boss minions so the celebration isn't extended
         for (let i = G.enemies.length - 1; i >= 0; i--) {
           if (G.enemies[i].row === 8) G.enemies.splice(i, 1);
         }
@@ -2011,7 +2211,6 @@ function updateSentinel(b, dt, rage) {
       });
     }
   }
-  at.tertiary = 0.5;
 }
 
 function updateBehemoth(b, dt, rage) {
@@ -2080,7 +2279,7 @@ function bossHitTest(b, bx, by, bulletR) {
 
 function damageBoss(dmg, hitType) {
   const b = G.boss;
-  if (!b || b.deathChain > 0) return;
+  if (!b || b.deathChain > 0 || b.introWait > 0) return;
   const mult = hitType === "eye" ? 2 : 1;
   b.hp -= dmg * mult;
   b.hitFlash = 0.1;
@@ -2117,7 +2316,7 @@ function updateBullets(dt) {
         break;
       }
     }
-    if (!hit && G.boss && G.boss.deathChain <= 0) {
+    if (!hit && G.boss && G.boss.deathChain <= 0 && G.boss.introWait <= 0) {
       const hitType = bossHitTest(G.boss, b.x, b.y, b.r);
       if (hitType) {
         damageBoss(b.dmg, hitType);
@@ -2210,7 +2409,7 @@ function updateMissiles(dt) {
     m.life -= dt;
     if (m.life <= 0) { G.missiles.splice(i, 1); continue; }
 
-    if (!m.target || m.target._dead || !G.enemies.includes(m.target)) {
+    if (!m.target || !G.enemies.includes(m.target)) {
       let best = null, bestD = Infinity;
       for (const e of G.enemies) {
         if (e.state === "entering" && e.t < 0) continue;
@@ -2255,7 +2454,7 @@ function updateMissiles(dt) {
         break;
       }
     }
-    if (!hit && G.boss && G.boss.deathChain <= 0) {
+    if (!hit && G.boss && G.boss.deathChain <= 0 && G.boss.introWait <= 0) {
       const ht = bossHitTest(G.boss, m.x, m.y, m.r);
       if (ht) { damageBoss(m.dmg, ht); hit = true; }
     }
@@ -2435,6 +2634,7 @@ function render() {
   drawHUD();
   drawBanner();
   drawBossDefeatBanner();
+  drawBossWarning();
 
   if (G.flash > 0) {
     ctx.fillStyle = `rgba(200,240,255,${G.flash * 0.55})`;
@@ -2703,6 +2903,7 @@ function drawEnemies() { for (const e of G.enemies) drawEnemy(e); }
 function drawBoss() {
   const b = G.boss;
   if (!b) return;
+  if (b.introWait > 0) return;
   ctx.save();
   ctx.translate(b.x, b.y);
 
@@ -2998,7 +3199,7 @@ function drawBehemoth(b, rage) {
 
 function drawBossHealth() {
   const b = G.boss;
-  if (!b || b.entering) return;
+  if (!b || b.entering || b.introWait > 0) return;
   const bw = W - 160, bx = 80, by = 30;
 
   ctx.textAlign = "center";
@@ -3308,7 +3509,6 @@ function drawHUD() {
     }
   }
 
-  // Version stamp (bottom-centre)
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.font = "bold 9px ui-monospace, monospace";
@@ -3319,6 +3519,7 @@ function drawHUD() {
 function drawBanner() {
   if (G.waveBanner <= 0) return;
   if (G.bossDefeatTimer > 0) return;
+  if (G.boss && G.boss.introWait > 0) return;
   const t = G.waveBanner;
   const a = t > 1.6 ? (2.0 - t) / 0.4 : Math.min(1, t / 0.5);
   ctx.globalAlpha = clamp(a, 0, 1);
@@ -3353,6 +3554,28 @@ function drawBossDefeatBanner() {
   ctx.fillStyle = "#ffffff";
   ctx.fillText(G.bossDefeatName + "  ·  +" + G.bossDefeatPts.toLocaleString(), W / 2, H / 2 + 18);
 
+  ctx.globalAlpha = 1;
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawBossWarning() {
+  const b = G.boss;
+  if (!b || b.introWait <= 0) return;
+  const t = b.introWait;
+  const flash = Math.floor(t * 8) % 2 === 0;
+  if (!flash) return;
+
+  const elapsed = BOSS_INTRO_DURATION - t;
+  const a = Math.min(1, elapsed / 0.3);
+  ctx.globalAlpha = a;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "bold 64px ui-monospace, monospace";
+  ctx.fillStyle = "#ff2d95";
+  ctx.fillText("WARNING", W / 2, H / 2 - 40);
+  ctx.font = "bold 16px ui-monospace, monospace";
+  ctx.fillStyle = "#ffd166";
+  ctx.fillText(b.type.name + "  ·  INCOMING", W / 2, H / 2 + 30);
   ctx.globalAlpha = 1;
   ctx.textBaseline = "alphabetic";
 }
