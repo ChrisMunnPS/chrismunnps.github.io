@@ -144,6 +144,7 @@
         <h2>ACHIEVEMENTS</h2>
         <div class="sub" id="achCount" style="letter-spacing:.2em;"></div>
         <div id="achList" style="width:100%; max-width:22em; max-height:58vh; overflow-y:auto; margin:.4em 0; padding:0 .3em; pointer-events:auto;"></div>
+        <div class="sub" style="letter-spacing:.15em; color:#5d688f; font-size:.62em; margin-top:.2em">RESETS EVERY NEW GAME</div>
         <button class="btn primary" id="btnAchBack" style="margin-top:.4em">BACK</button>
       </div>
 
@@ -175,7 +176,6 @@
             Press a button on your controller to see live values.
           </div>
         </div>
-        <button class="btn small toggle-off" id="resetAchBtn" style="margin-top:.5em">RESET ACHIEVEMENTS</button>
         <button class="btn primary" id="btnSettingsBack" style="margin-top:.6em">BACK</button>
       </div>
 
@@ -196,7 +196,7 @@
           <b>BOSSES</b> &nbsp;Hive Queen ， Sentinel ， Behemoth<br/>
           Each has distinct weak points + attacks.<br/><br/>
           <b>CONTINUE</b> &nbsp;One per run ！ restarts wave, halves score.<br/>
-          On death, enemies retreat so you can respawn cleanly.
+          <b>ACHIEVEMENTS</b> &nbsp;Reset at the start of every game.
         </div>
         <button class="btn primary" id="btnHelpBack" style="margin-top:.4em">BACK</button>
       </div>
@@ -204,9 +204,12 @@
       <div class="panel hidden" id="pause">
         <h2>PAUSED</h2>
         <div class="statline" id="pauseStats"></div>
-        <div class="row" style="margin-top:.4em">
+        <div class="row" style="margin-top:.5em">
           <button class="btn primary" id="btnResume">RESUME</button>
-          <button class="btn danger" id="btnQuit">QUIT</button>
+        </div>
+        <div class="row">
+          <button class="btn" id="btnResetGame" style="border-color:#ffd166; color:#ffd166;">RESET GAME</button>
+          <button class="btn danger" id="btnQuit">MAIN MENU</button>
         </div>
       </div>
 
@@ -255,7 +258,7 @@
    NEBULA STRIKE
    ============================================================ */
 
-const VERSION = "v2.4.0";
+const VERSION = "v2.5.0";
 const W = 480, H = 720;
 const COLS = 8, ROWS = 4;
 const SLOT_DX = 46, SLOT_DY = 44;
@@ -332,6 +335,9 @@ function loadAch() {
 function saveAch(a) {
   try { sessionStorage.setItem(ACH_KEY, JSON.stringify(a)); } catch (e) {}
 }
+function clearAch() {
+  try { sessionStorage.removeItem(ACH_KEY); } catch (e) {}
+}
 function isAchUnlocked(id) {
   return !!loadAch()[id];
 }
@@ -375,7 +381,7 @@ function unlockAch(id) {
   return true;
 }
 
-/* Canvas banner (guaranteed to render ！ same pipeline as score/wave) */
+/* Canvas banner (guaranteed to render) */
 function queueAchBanner(ach) {
   G.achBannerQueue.push({ name: ach.name, desc: ach.desc });
   if (!G.achBanner) {
@@ -1202,17 +1208,16 @@ el("btnAchBack").onclick = () => { showPanel("menu"); renderLB(el("lbMenu")); re
 el("btnSettings").onclick = () => { showPanel("settings"); syncSettingsUI(); updatePadDebug(); };
 el("btnSettingsBack").onclick = () => { saveSettings(settings); showPanel("menu"); refreshMenuLabels(); };
 el("btnResume").onclick = () => togglePause();
+el("btnResetGame").onclick = () => {
+  const m = G.mode;
+  startGame(m);
+  toast(m === "daily" ? "Daily game restarted" : "Game reset");
+};
 el("btnQuit").onclick = () => { G.state = "menu"; showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
 el("btnRetry").onclick = () => startGame(G.mode);
 el("btnMenu").onclick = () => { G.state = "menu"; showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
 el("pauseBtn").onclick = () => togglePause();
 el("btnContinue").onclick = () => tryContinue();
-el("resetAchBtn").onclick = () => {
-  try { sessionStorage.removeItem(ACH_KEY); } catch (e) {}
-  renderAchPanel();
-  toast("Achievements reset");
-  console.log("[ACH] Reset all achievements");
-};
 
 el("btnSave").onclick = () => {
   const name = el("nameInput").value.trim() || "AAA";
@@ -1362,6 +1367,10 @@ document.addEventListener("fullscreenchange", () => {
 const maxMultFor = c => 1 + Math.min(7, Math.floor(c / 4));
 
 function startGame(mode) {
+  // Achievements reset at the start of every game.
+  clearAch();
+  console.log("[ACH] Reset for new game");
+
   diff = DIFFICULTY[settings.difficulty];
   G.mode = mode;
   G.state = "playing";
@@ -1404,6 +1413,7 @@ function startGame(mode) {
 
   hidePanels();
   startWave(1);
+  renderAchPanel();
 }
 
 function tryContinue() {
@@ -1545,6 +1555,7 @@ function gameOver() {
 
   const list = loadLB();
   const qualifies = list.length < 8 || G.score > (list[7]?.score ?? 0);
+  const achCount = Object.keys(loadAch()).length;
 
   el("goTitle").textContent = "GAME OVER";
   el("goStats").innerHTML =
@@ -1552,6 +1563,7 @@ function gameOver() {
     `BEST CHAIN <b>x${maxMultFor(G.maxCombo)}</b>` +
     (G.coop ? " &nbsp;，&nbsp; <b>CO-OP</b>" : "") +
     ` &nbsp;，&nbsp; ${DIFFICULTY[settings.difficulty].label}` +
+    `<br/>ACHIEVEMENTS <b>${achCount}/${ACHIEVEMENTS.length}</b>` +
     `<br/><span style="color:#5d688f;font-size:.85em">${VERSION}</span>`;
 
   el("goEntry").style.display = qualifies && G.score > 0 ? "flex" : "none";
@@ -1589,7 +1601,7 @@ function update(dt) {
   if (G.goLock > 0) G.goLock -= dt;
   if (G.grazeTimer > 0) G.grazeTimer -= dt;
 
-  // Canvas achievement banner timer (runs regardless of state)
+  // Canvas achievement banner timer
   if (G.achBanner) {
     G.achBanner.timeLeft -= dt;
     if (G.achBanner.timeLeft <= 0) {
@@ -3740,7 +3752,7 @@ function drawHUD() {
   ctx.fillStyle = "#e8f0ff";
   ctx.fillText(String(G.score).padStart(7, "0"), 14, 34);
 
-  // Persistent achievement counter (visible during play)
+  // Persistent achievement counter
   if (G.state === "playing" || G.state === "paused") {
     const achCount = Object.keys(loadAch()).length;
     ctx.textAlign = "left";
@@ -3922,7 +3934,7 @@ function drawBossWarning() {
   ctx.textBaseline = "alphabetic";
 }
 
-/* ---------- Canvas achievement banner (guaranteed reliable) ---------- */
+/* ---------- Canvas achievement banner ---------- */
 function drawAchBanner() {
   if (!G.achBanner) return;
   const b = G.achBanner;
