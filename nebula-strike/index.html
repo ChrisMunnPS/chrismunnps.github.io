@@ -175,6 +175,7 @@
             Press a button on your controller to see live values.
           </div>
         </div>
+        <button class="btn small toggle-off" id="resetAchBtn" style="margin-top:.5em">RESET ACHIEVEMENTS</button>
         <button class="btn primary" id="btnSettingsBack" style="margin-top:.6em">BACK</button>
       </div>
 
@@ -254,7 +255,7 @@
    NEBULA STRIKE
    ============================================================ */
 
-const VERSION = "v2.3.0";
+const VERSION = "v2.4.0";
 const W = 480, H = 720;
 const COLS = 8, ROWS = 4;
 const SLOT_DX = 46, SLOT_DY = 44;
@@ -335,7 +336,7 @@ function isAchUnlocked(id) {
   return !!loadAch()[id];
 }
 
-/* Xbox-style achievement toast queue */
+/* HTML toast queue */
 const achToastQueue = [];
 let achToastBusy = false;
 function showAchToast(ach) {
@@ -347,6 +348,7 @@ function pumpAchToast() {
   achToastBusy = true;
   const ach = achToastQueue.shift();
   const box = document.getElementById("achToast");
+  if (!box) { achToastBusy = false; return; }
   document.getElementById("achToastIcon").innerHTML = getAchIconSvg(ach.id, true);
   document.getElementById("achToastName").textContent = ach.name;
   document.getElementById("achToastDesc").textContent = ach.desc;
@@ -364,11 +366,22 @@ function unlockAch(id) {
   saveAch(a);
   const def = ACHIEVEMENTS.find(x => x.id === id);
   if (def) {
+    console.log("[ACH] Unlocked:", def.name);
     showAchToast(def);
+    queueAchBanner(def);
     Audio.achievement();
   }
   renderAchPanel();
   return true;
+}
+
+/* Canvas banner (guaranteed to render ！ same pipeline as score/wave) */
+function queueAchBanner(ach) {
+  G.achBannerQueue.push({ name: ach.name, desc: ach.desc });
+  if (!G.achBanner) {
+    const b = G.achBannerQueue.shift();
+    G.achBanner = { name: b.name, desc: b.desc, timeLeft: 2.8, max: 2.8 };
+  }
 }
 
 /* ---------- Audio ---------- */
@@ -604,6 +617,8 @@ const G = {
   bossDefeatTimer: 0, bossDefeatName: "", bossDefeatPts: 0,
   continueUsed: false, continued: false,
   runStats: null,
+  achBannerQueue: [],
+  achBanner: null,
 };
 
 const stars = [];
@@ -1192,6 +1207,12 @@ el("btnRetry").onclick = () => startGame(G.mode);
 el("btnMenu").onclick = () => { G.state = "menu"; showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
 el("pauseBtn").onclick = () => togglePause();
 el("btnContinue").onclick = () => tryContinue();
+el("resetAchBtn").onclick = () => {
+  try { sessionStorage.removeItem(ACH_KEY); } catch (e) {}
+  renderAchPanel();
+  toast("Achievements reset");
+  console.log("[ACH] Reset all achievements");
+};
 
 el("btnSave").onclick = () => {
   const name = el("nameInput").value.trim() || "AAA";
@@ -1360,6 +1381,8 @@ function startGame(mode) {
   G.grazeTimer = 0;
   G.bossDefeatTimer = 0; G.bossDefeatName = ""; G.bossDefeatPts = 0;
   G.continueUsed = false; G.continued = false;
+  G.achBannerQueue = [];
+  G.achBanner = null;
   G.runStats = {
     kills: 0, waveCleared: 0, bossesKilled: 0, wavesNoHit: 0,
     critHits: 0, powerupsCollected: 0, missilesFired: 0, grazes: 0,
@@ -1499,9 +1522,11 @@ function spawnBoss(wave, bossType) {
 function togglePause() {
   if (G.state === "playing") {
     G.state = "paused";
+    const achCount = Object.keys(loadAch()).length;
     el("pauseStats").innerHTML =
       `SCORE <b>${G.score.toLocaleString()}</b> &nbsp;，&nbsp; WAVE <b>${G.wave}</b> &nbsp;，&nbsp; ` +
-      G.players.map(p => `P${p.id + 1}:<b>${p.lives}</b>`).join(" ");
+      G.players.map(p => `P${p.id + 1}:<b>${p.lives}</b>`).join(" ") +
+      `<br/>ACHIEVEMENTS <b>${achCount}/${ACHIEVEMENTS.length}</b>`;
     showPanel("pause");
   } else if (G.state === "paused") {
     G.state = "playing";
@@ -1563,6 +1588,18 @@ function update(dt) {
   if (G.waveBanner > 0) G.waveBanner -= dt;
   if (G.goLock > 0) G.goLock -= dt;
   if (G.grazeTimer > 0) G.grazeTimer -= dt;
+
+  // Canvas achievement banner timer (runs regardless of state)
+  if (G.achBanner) {
+    G.achBanner.timeLeft -= dt;
+    if (G.achBanner.timeLeft <= 0) {
+      G.achBanner = null;
+      if (G.achBannerQueue.length) {
+        const b = G.achBannerQueue.shift();
+        G.achBanner = { name: b.name, desc: b.desc, timeLeft: 2.8, max: 2.8 };
+      }
+    }
+  }
 
   for (const s of stars) {
     s.y += (18 + s.z * 55) * dt;
@@ -2901,6 +2938,7 @@ function render() {
   drawBanner();
   drawBossDefeatBanner();
   drawBossWarning();
+  drawAchBanner();
 
   if (G.flash > 0) {
     ctx.fillStyle = `rgba(200,240,255,${G.flash * 0.55})`;
@@ -3702,6 +3740,15 @@ function drawHUD() {
   ctx.fillStyle = "#e8f0ff";
   ctx.fillText(String(G.score).padStart(7, "0"), 14, 34);
 
+  // Persistent achievement counter (visible during play)
+  if (G.state === "playing" || G.state === "paused") {
+    const achCount = Object.keys(loadAch()).length;
+    ctx.textAlign = "left";
+    ctx.font = "bold 9px ui-monospace, monospace";
+    ctx.fillStyle = "rgba(255,209,102,.55)";
+    ctx.fillText("ACH " + achCount + "/" + ACHIEVEMENTS.length, 14, 56);
+  }
+
   ctx.textAlign = "right";
   ctx.font = "bold 16px ui-monospace, monospace";
   ctx.fillStyle = "#8d99c2";
@@ -3873,6 +3920,88 @@ function drawBossWarning() {
   ctx.fillText(b.type.name + "  ，  INCOMING", W / 2, H / 2 + 30);
   ctx.globalAlpha = 1;
   ctx.textBaseline = "alphabetic";
+}
+
+/* ---------- Canvas achievement banner (guaranteed reliable) ---------- */
+function drawAchBanner() {
+  if (!G.achBanner) return;
+  const b = G.achBanner;
+  const t = b.timeLeft;
+  const max = b.max;
+  const elapsed = max - t;
+
+  let slideX = 0;
+  let alpha = 1;
+  if (elapsed < 0.5) {
+    const u = elapsed / 0.5;
+    const ease = 1 - Math.pow(1 - u, 3);
+    slideX = (1 - ease) * 420;
+    alpha = ease;
+  } else if (t < 0.5) {
+    const u = 1 - t / 0.5;
+    const ease = u * u;
+    slideX = ease * 420;
+    alpha = 1 - ease;
+  }
+
+  const w = 300;
+  const h = 62;
+  const x = (W - w) / 2 + slideX;
+  const y = 96;
+
+  ctx.globalAlpha = alpha;
+
+  const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+  grad.addColorStop(0, "rgba(30,42,64,.97)");
+  grad.addColorStop(1, "rgba(8,12,24,.97)");
+  ctx.fillStyle = grad;
+  rrect(x, y, w, h, 10);
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(255,209,102,.7)";
+  ctx.lineWidth = 1.5;
+  rrect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, 10);
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffd166";
+  ctx.fillRect(x, y + 6, 5, h - 12);
+
+  drawStarIcon(x + 34, y + h / 2, 14, "#ffd166");
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.font = "bold 8px ui-monospace, monospace";
+  ctx.fillStyle = "#ffd166";
+  ctx.fillText("ACHIEVEMENT UNLOCKED", x + 60, y + 18);
+
+  ctx.font = "bold 14px ui-monospace, monospace";
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(b.name, x + 60, y + 34);
+
+  ctx.font = "bold 9px ui-monospace, monospace";
+  ctx.fillStyle = "#b0bde0";
+  ctx.fillText(b.desc, x + 60, y + 49);
+
+  ctx.globalAlpha = 1;
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawStarIcon(cx, cy, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a1 = -Math.PI / 2 + i * (TAU / 5);
+    const a2 = a1 + TAU / 10;
+    const x1 = cx + Math.cos(a1) * r;
+    const y1 = cy + Math.sin(a1) * r;
+    const x2 = cx + Math.cos(a2) * r * 0.42;
+    const y2 = cy + Math.sin(a2) * r * 0.42;
+    if (i === 0) ctx.moveTo(x1, y1);
+    else ctx.lineTo(x1, y1);
+    ctx.lineTo(x2, y2);
+  }
+  ctx.closePath();
+  ctx.fill();
 }
 
 /* ============================================================
