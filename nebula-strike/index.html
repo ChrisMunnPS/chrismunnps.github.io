@@ -69,61 +69,38 @@
     z-index:50; }
   #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
 
-  /* Xbox-style achievement toast */
   #achToast{
-    position:absolute;
-    top: 12%;
-    right: 3%;
-    width: 62%;
-    max-width: 300px;
-    min-width: 200px;
+    position:absolute; top: 12%; right: 3%; width: 62%; max-width: 300px; min-width: 200px;
     background: linear-gradient(135deg, rgba(30,42,64,.98), rgba(8,12,24,.98));
-    border: 1px solid rgba(255,209,102,.55);
-    border-left: 5px solid #ffd166;
-    border-radius: 10px;
-    padding: 10px 14px;
-    color: #e8f0ff;
-    transform: translateX(calc(100% + 30px));
-    opacity: 0;
+    border: 1px solid rgba(255,209,102,.55); border-left: 5px solid #ffd166;
+    border-radius: 10px; padding: 10px 14px; color: #e8f0ff;
+    transform: translateX(calc(100% + 30px)); opacity: 0;
     transition: transform .55s cubic-bezier(.25,1.05,.35,1), opacity .35s ease;
-    box-shadow: 0 12px 40px rgba(0,0,0,.75),
-                0 0 60px rgba(255,209,102,.22),
+    box-shadow: 0 12px 40px rgba(0,0,0,.75), 0 0 60px rgba(255,209,102,.22),
                 inset 0 1px 0 rgba(255,255,255,.1);
-    z-index: 100;
-    pointer-events: none;
-    will-change: transform, opacity;
+    z-index: 100; pointer-events: none; will-change: transform, opacity;
   }
   #achToast.show{ transform: translateX(0); opacity: 1; }
   #achToast .achRow{ display: flex; gap: 12px; align-items: center; }
   #achToast .achIcon{
-    font-size: 1.7em;
-    filter: drop-shadow(0 0 10px rgba(255,209,102,.85));
-    line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; flex-shrink: 0;
+    border-radius: 6px;
+    background: rgba(255,209,102,.15);
+    box-shadow: 0 0 12px rgba(255,209,102,.35);
   }
   #achToast .achBody{ flex: 1; min-width: 0; }
   #achToast .achHeader{
-    font-size: .5em;
-    color: #ffd166;
-    letter-spacing: .22em;
-    font-weight: 700;
-    margin-bottom: .25em;
-    text-transform: uppercase;
+    font-size: .5em; color: #ffd166; letter-spacing: .22em;
+    font-weight: 700; margin-bottom: .25em; text-transform: uppercase;
   }
   #achToast .achName{
-    font-size: .85em;
-    font-weight: 700;
-    color: #fff;
-    letter-spacing: .09em;
-    margin-bottom: .15em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: .85em; font-weight: 700; color: #fff;
+    letter-spacing: .09em; margin-bottom: .15em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   #achToast .achDesc{
-    font-size: .58em;
-    color: #b0bde0;
-    letter-spacing: .03em;
-    line-height: 1.3;
+    font-size: .58em; color: #b0bde0; letter-spacing: .03em; line-height: 1.3;
   }
 
   .statline{ font-size:.78em; color:#9aa6cf; letter-spacing:.1em; }
@@ -166,7 +143,7 @@
       <div class="panel hidden" id="achievements">
         <h2>ACHIEVEMENTS</h2>
         <div class="sub" id="achCount" style="letter-spacing:.2em;"></div>
-        <div id="achList" style="width:100%; max-width:20em; max-height:52vh; overflow-y:auto; margin:.4em 0; padding:0 .3em; pointer-events:auto;"></div>
+        <div id="achList" style="width:100%; max-width:22em; max-height:58vh; overflow-y:auto; margin:.4em 0; padding:0 .3em; pointer-events:auto;"></div>
         <button class="btn primary" id="btnAchBack" style="margin-top:.4em">BACK</button>
       </div>
 
@@ -257,7 +234,7 @@
 
       <div id="achToast">
         <div class="achRow">
-          <span class="achIcon">??</span>
+          <span class="achIcon" id="achToastIcon"></span>
           <div class="achBody">
             <div class="achHeader">ACHIEVEMENT UNLOCKED</div>
             <div class="achName" id="achToastName"></div>
@@ -277,7 +254,7 @@
    NEBULA STRIKE
    ============================================================ */
 
-const VERSION = "v2.2.0";
+const VERSION = "v2.3.0";
 const W = 480, H = 720;
 const COLS = 8, ROWS = 4;
 const SLOT_DX = 46, SLOT_DY = 44;
@@ -322,6 +299,31 @@ const ACHIEVEMENTS = [
   { id:"daily_play",    name:"DAILY DEVOTEE",    desc:"Play a Daily Challenge" },
   { id:"coop_play",     name:"CO-OP CADET",      desc:"Play a Co-op game" },
 ];
+
+function getAchIconSvg(id, unlocked) {
+  const c1 = unlocked ? "#ffd166" : "#5a6785";
+  const c2 = unlocked ? "#fff8d6" : "#6b7a9c";
+  const icons = {
+    first_blood: `<path d="M12 2 L13.5 9 L21 10.5 L13.5 12 L12 19 L10.5 12 L3 10.5 L10.5 9 Z" fill="${c1}"/><circle cx="12" cy="10.5" r="2" fill="${c2}"/><path d="M4 4 L6.5 6.5 M20 4 L17.5 6.5 M4 20 L6.5 17.5 M20 20 L17.5 17.5" stroke="${c1}" stroke-width="1.6" stroke-linecap="round" fill="none"/>`,
+    chain_4: `<ellipse cx="8" cy="12" rx="4.5" ry="3" stroke="${c1}" stroke-width="1.8" fill="none"/><ellipse cx="16" cy="12" rx="4.5" ry="3" stroke="${c1}" stroke-width="1.8" fill="none"/>`,
+    chain_8: `<ellipse cx="7" cy="12" rx="3.5" ry="2.5" stroke="${c1}" stroke-width="1.6" fill="none"/><ellipse cx="17" cy="12" rx="3.5" ry="2.5" stroke="${c1}" stroke-width="1.6" fill="none"/><path d="M12 5 L10 12 L14 12 L12 19" stroke="${c2}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+    wave_5: `<path d="M2 10 q3 -4 6 0 t6 0 t6 0" stroke="${c1}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M2 16 q3 -4 6 0 t6 0 t6 0" stroke="${c1}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
+    wave_10: `<path d="M2 15 q3 -3 6 0 t6 0 t6 0" stroke="${c1}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M2 21 q3 -3 6 0 t6 0 t6 0" stroke="${c1}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M12 2 L13 6 L17 6 L14 8.5 L15 12.5 L12 10 L9 12.5 L10 8.5 L7 6 L11 6 Z" fill="${c2}"/>`,
+    boss_slayer: `<path d="M12 3 a8 8 0 0 0 -8 8 v3 a2 2 0 0 0 2 2 h1 v4 a1 1 0 0 0 1 1 h8 a1 1 0 0 0 1 -1 v-4 h1 a2 2 0 0 0 2 -2 v-3 a8 8 0 0 0 -8 -8 z" stroke="${c1}" stroke-width="1.8" fill="none" stroke-linejoin="round"/><circle cx="9" cy="12" r="1.7" fill="${c2}"/><circle cx="15" cy="12" r="1.7" fill="${c2}"/><path d="M12 15 v3 M10 18 h4" stroke="${c2}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
+    flawless: `<path d="M12 2 L20 5 V12 C20 16.5 16.5 20 12 22 C7.5 20 4 16.5 4 12 V5 Z" stroke="${c1}" stroke-width="1.8" fill="none" stroke-linejoin="round"/><path d="M8 12 L11 15 L16 9" stroke="${c2}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+    nova_5: `<path d="M12 1 V5 M12 19 V23 M1 12 H5 M19 12 H23 M4.5 4.5 L7.5 7.5 M16.5 16.5 L19.5 19.5 M4.5 19.5 L7.5 16.5 M16.5 7.5 L19.5 4.5" stroke="${c1}" stroke-width="1.6" stroke-linecap="round" fill="none"/><circle cx="12" cy="12" r="4.5" fill="${c1}"/><circle cx="12" cy="12" r="1.8" fill="${c2}"/>`,
+    crit_20: `<circle cx="12" cy="12" r="8" stroke="${c1}" stroke-width="1.8" fill="none"/><circle cx="12" cy="12" r="2.5" fill="${c2}"/><path d="M12 2 V6 M12 18 V22 M2 12 H6 M18 12 H22" stroke="${c1}" stroke-width="1.6" stroke-linecap="round" fill="none"/>`,
+    armory_25: `<path d="M3 10 L12 6 L21 10 V19 L12 22 L3 19 Z" stroke="${c1}" stroke-width="1.8" fill="none" stroke-linejoin="round"/><path d="M3 10 L12 13 L21 10" stroke="${c1}" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M12 13 V22" stroke="${c1}" stroke-width="1.4" fill="none"/>`,
+    missile_10: `<path d="M12 2 C14 5 15 8 15 12 V17 H9 V12 C9 8 10 5 12 2 Z" stroke="${c1}" stroke-width="1.8" fill="none" stroke-linejoin="round"/><path d="M9 17 L6 20 H9 M15 17 L18 20 H15" stroke="${c1}" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="10" r="1.6" fill="${c2}"/>`,
+    arsenal_max: `<path d="M12 3 L19 7 V17 L12 21 L5 17 V7 Z" stroke="${c1}" stroke-width="1.8" fill="none" stroke-linejoin="round"/><path d="M12 8 V16 M9 11 L12 8 L15 11" stroke="${c2}" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+    graze_10: `<path d="M8 4 V20 M16 4 V20" stroke="${c1}" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="12" cy="12" r="2.2" fill="${c2}"/><path d="M4 12 H6 M18 12 H20" stroke="${c1}" stroke-width="1.4" stroke-linecap="round" fill="none"/>`,
+    no_hit_10: `<path d="M12 21 C6 17 3 13 3 9 a4.5 4.5 0 0 1 9 -2 a4.5 4.5 0 0 1 9 2 c0 4 -3 8 -9 12 z" fill="${c1}"/><path d="M12 11.5 C11 9.5 9 9 8 9.5 C8 11 9.5 12 12 14 C14.5 12 16 11 16 9.5 C15 9 13 9.5 12 11.5 Z" fill="${c2}" opacity="0.35"/>`,
+    daily_play: `<rect x="4" y="5" width="16" height="15" rx="2" stroke="${c1}" stroke-width="1.8" fill="none"/><path d="M4 10 H20" stroke="${c1}" stroke-width="1.6" fill="none"/><path d="M8 3 V7 M16 3 V7" stroke="${c1}" stroke-width="1.8" stroke-linecap="round" fill="none"/><rect x="8" y="13" width="8" height="4" rx="0.5" fill="${c2}"/>`,
+    coop_play: `<circle cx="8" cy="8" r="3" stroke="${c1}" stroke-width="1.8" fill="none"/><circle cx="16" cy="8" r="3" stroke="${c1}" stroke-width="1.8" fill="none"/><path d="M2 20 C2 15 5 13 8 13 C11 13 12 15 12 17" stroke="${c1}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M12 17 C12 15 13 13 16 13 C19 13 22 15 22 20" stroke="${c1}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" style="display:block;flex-shrink:0">${icons[id] || ""}</svg>`;
+}
+
 function loadAch() {
   try { return JSON.parse(sessionStorage.getItem(ACH_KEY)) || {}; }
   catch (e) { return {}; }
@@ -345,6 +347,7 @@ function pumpAchToast() {
   achToastBusy = true;
   const ach = achToastQueue.shift();
   const box = document.getElementById("achToast");
+  document.getElementById("achToastIcon").innerHTML = getAchIconSvg(ach.id, true);
   document.getElementById("achToastName").textContent = ach.name;
   document.getElementById("achToastDesc").textContent = ach.desc;
   box.classList.add("show");
@@ -1129,14 +1132,17 @@ function renderAchPanel() {
   for (const ach of ACHIEVEMENTS) {
     const has = !!a[ach.id];
     if (has) unlocked++;
-    html += `<div style="display:flex; align-items:flex-start; gap:.6em; padding:.4em .7em; margin:.15em 0; border-radius:.5em; ${
-      has ? 'background:rgba(77,255,158,.08); border:1px solid rgba(77,255,158,.28);'
+    html += `<div style="display:flex; align-items:center; gap:.7em; padding:.45em .7em; margin:.15em 0; border-radius:.5em; ${
+      has ? 'background:rgba(255,209,102,.08); border:1px solid rgba(255,209,102,.42);'
           : 'background:rgba(150,160,200,.05); border:1px solid rgba(150,160,200,.13);'
     }">
-      <span style="font-size:1.05em; line-height:1;">${has ? '??' : '??'}</span>
+      <span style="display:flex; align-items:center; justify-content:center; width:2.2em; height:2.2em; flex-shrink:0; border-radius:.45em; ${
+        has ? 'background:rgba(255,209,102,.16); box-shadow:0 0 10px rgba(255,209,102,.35);'
+            : 'background:rgba(150,160,200,.07);'
+      }">${getAchIconSvg(ach.id, has)}</span>
       <div style="flex:1; min-width:0;">
-        <div style="font-size:.68em; font-weight:700; letter-spacing:.12em; color:${has ? '#d4ffe3' : '#7d88a8'};">${ach.name}</div>
-        <div style="font-size:.6em; color:${has ? '#9acfb3' : '#586280'}; letter-spacing:.04em; margin-top:.15em;">${ach.desc}</div>
+        <div style="font-size:.66em; font-weight:700; letter-spacing:.12em; color:${has ? '#ffd166' : '#7d88a8'};">${ach.name}</div>
+        <div style="font-size:.58em; color:${has ? '#c9b791' : '#586280'}; letter-spacing:.04em; margin-top:.15em;">${ach.desc}</div>
       </div>
     </div>`;
   }
@@ -2334,7 +2340,6 @@ function updateBoss(dt) {
     rumble(0.9, 0.8, 300);
   }
 
-  // Phase accumulator prevents teleporting when rage changes.
   const rage = b.phase2 ? 1.55 : 1;
 
   if (b.type.id === "hive_queen") {
@@ -2402,7 +2407,6 @@ function updateHiveQueen(b, dt, rage) {
 function updateSentinel(b, dt, rage) {
   const at = b.attackTimers;
 
-  // Phase accumulator prevents arms from teleporting when rage changes.
   b.armPhase += dt * 1.6 * rage;
   for (const arm of b.arms) {
     arm.bob = Math.sin(b.armPhase + arm.phase) * 12;
