@@ -65,8 +65,67 @@
   #toast{ position:absolute; left:50%; bottom:1.2em; transform:translateX(-50%) translateY(2em);
     background:rgba(77,210,255,.12); border:1px solid rgba(77,210,255,.4);
     color:#cfefff; padding:.45em 1.1em; border-radius:2em; font-size:.7em;
-    letter-spacing:.12em; opacity:0; transition:.3s; pointer-events:none; white-space:nowrap; }
+    letter-spacing:.12em; opacity:0; transition:.3s; pointer-events:none; white-space:nowrap;
+    z-index:50; }
   #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* Xbox-style achievement toast */
+  #achToast{
+    position:absolute;
+    top: 12%;
+    right: 3%;
+    width: 62%;
+    max-width: 300px;
+    min-width: 200px;
+    background: linear-gradient(135deg, rgba(30,42,64,.98), rgba(8,12,24,.98));
+    border: 1px solid rgba(255,209,102,.55);
+    border-left: 5px solid #ffd166;
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: #e8f0ff;
+    transform: translateX(calc(100% + 30px));
+    opacity: 0;
+    transition: transform .55s cubic-bezier(.25,1.05,.35,1), opacity .35s ease;
+    box-shadow: 0 12px 40px rgba(0,0,0,.75),
+                0 0 60px rgba(255,209,102,.22),
+                inset 0 1px 0 rgba(255,255,255,.1);
+    z-index: 100;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  #achToast.show{ transform: translateX(0); opacity: 1; }
+  #achToast .achRow{ display: flex; gap: 12px; align-items: center; }
+  #achToast .achIcon{
+    font-size: 1.7em;
+    filter: drop-shadow(0 0 10px rgba(255,209,102,.85));
+    line-height: 1;
+  }
+  #achToast .achBody{ flex: 1; min-width: 0; }
+  #achToast .achHeader{
+    font-size: .5em;
+    color: #ffd166;
+    letter-spacing: .22em;
+    font-weight: 700;
+    margin-bottom: .25em;
+    text-transform: uppercase;
+  }
+  #achToast .achName{
+    font-size: .85em;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: .09em;
+    margin-bottom: .15em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #achToast .achDesc{
+    font-size: .58em;
+    color: #b0bde0;
+    letter-spacing: .03em;
+    line-height: 1.3;
+  }
+
   .statline{ font-size:.78em; color:#9aa6cf; letter-spacing:.1em; }
   .statline b{ color:#fff; }
 </style>
@@ -95,7 +154,7 @@
         <div class="row">
           <button class="btn small" id="btnAchievements">ACHIEVEMENTS (0/16)</button>
         </div>
-        <div class="pad" id="padStatus">üéÆ no controller detected</div>
+        <div class="pad" id="padStatus">?? no controller detected</div>
         <div class="sub" id="versionLabel" style="letter-spacing:.3em; color:#5d688f; margin-top:-.5em"></div>
         <div class="row" style="margin-top:.4em; gap:.4em; align-items:center">
           <span style="color:#7f8bb5; letter-spacing:.2em; font-size:.75em;">LEADERBOARD</span>
@@ -145,20 +204,20 @@
       <div class="panel hidden" id="help">
         <h2>HOW TO PLAY</h2>
         <div class="keys">
-          <b>MOVE</b> &nbsp;Arrows/WASD ¬∑ Stick/D-pad<br/>
-          <b>FIRE</b> &nbsp;Space ¬∑ A ¬∑ RT ¬∑ Hold mouse<br/>
-          <b>NOVA</b> &nbsp;X/Shift ¬∑ X/Y button<br/>
-          <b>PAUSE</b> &nbsp;P/Esc ¬∑ Start<br/><br/>
+          <b>MOVE</b> &nbsp;Arrows/WASD °§ Stick/D-pad<br/>
+          <b>FIRE</b> &nbsp;Space °§ A °§ RT °§ Hold mouse<br/>
+          <b>NOVA</b> &nbsp;X/Shift °§ X/Y button<br/>
+          <b>PAUSE</b> &nbsp;P/Esc °§ Start<br/><br/>
           <b>POWERUPS</b><br/>
-          <b style="color:#4dd2ff">W</b> Weapon level up (L1‚ÜíL4)<br/>
+          <b style="color:#4dd2ff">W</b> Weapon level up (L1°˙L4)<br/>
           <b style="color:#ff6b9d">M</b> Homing missiles (+6, cap 12)<br/>
           <b style="color:#4dff9e">S</b> Shield charge<br/>
           <b style="color:#ffd166">N</b> Nova bomb<br/>
           <b style="color:#ff9f4d">R</b> Rear cannon (fires down)<br/><br/>
-          <b>ZONES</b> &nbsp;5 sectors ¬∑ 5 formations<br/>
-          <b>BOSSES</b> &nbsp;Hive Queen ¬∑ Sentinel ¬∑ Behemoth<br/>
+          <b>ZONES</b> &nbsp;5 sectors °§ 5 formations<br/>
+          <b>BOSSES</b> &nbsp;Hive Queen °§ Sentinel °§ Behemoth<br/>
           Each has distinct weak points + attacks.<br/><br/>
-          <b>CONTINUE</b> &nbsp;One per run ‚Äî restarts wave, halves score.<br/>
+          <b>CONTINUE</b> &nbsp;One per run °™ restarts wave, halves score.<br/>
           On death, enemies retreat so you can respawn cleanly.
         </div>
         <button class="btn primary" id="btnHelpBack" style="margin-top:.4em">BACK</button>
@@ -183,7 +242,7 @@
         <table class="lb" id="lbOver"></table>
         <div class="row" style="margin-top:.4em">
           <button class="btn primary" id="btnRetry">RETRY</button>
-          <button class="btn" id="btnContinue" style="display:none; border-color:#ffd166; color:#ffd166;">CONTINUE ¬Ω</button>
+          <button class="btn" id="btnContinue" style="display:none; border-color:#ffd166; color:#ffd166;">CONTINUE ?</button>
           <button class="btn" id="btnMenu">MENU</button>
         </div>
       </div>
@@ -196,6 +255,17 @@
         padding:.25em .75em; border-radius:.4em; z-index:5;
       ">PAUSE</button>
 
+      <div id="achToast">
+        <div class="achRow">
+          <span class="achIcon">??</span>
+          <div class="achBody">
+            <div class="achHeader">ACHIEVEMENT UNLOCKED</div>
+            <div class="achName" id="achToastName"></div>
+            <div class="achDesc" id="achToastDesc"></div>
+          </div>
+        </div>
+      </div>
+
       <div id="toast"></div>
     </div>
   </div>
@@ -207,7 +277,7 @@
    NEBULA STRIKE
    ============================================================ */
 
-const VERSION = "v2.1.0";
+const VERSION = "v2.2.0";
 const W = 480, H = 720;
 const COLS = 8, ROWS = 4;
 const SLOT_DX = 46, SLOT_DY = 44;
@@ -262,6 +332,28 @@ function saveAch(a) {
 function isAchUnlocked(id) {
   return !!loadAch()[id];
 }
+
+/* Xbox-style achievement toast queue */
+const achToastQueue = [];
+let achToastBusy = false;
+function showAchToast(ach) {
+  achToastQueue.push(ach);
+  if (!achToastBusy) pumpAchToast();
+}
+function pumpAchToast() {
+  if (!achToastQueue.length) { achToastBusy = false; return; }
+  achToastBusy = true;
+  const ach = achToastQueue.shift();
+  const box = document.getElementById("achToast");
+  document.getElementById("achToastName").textContent = ach.name;
+  document.getElementById("achToastDesc").textContent = ach.desc;
+  box.classList.add("show");
+  setTimeout(() => {
+    box.classList.remove("show");
+    setTimeout(pumpAchToast, 650);
+  }, 3400);
+}
+
 function unlockAch(id) {
   const a = loadAch();
   if (a[id]) return false;
@@ -269,7 +361,7 @@ function unlockAch(id) {
   saveAch(a);
   const def = ACHIEVEMENTS.find(x => x.id === id);
   if (def) {
-    toast("üèÜ " + def.name);
+    showAchToast(def);
     Audio.achievement();
   }
   renderAchPanel();
@@ -830,11 +922,11 @@ function updateGamepads() {
   }
 }
 window.addEventListener("gamepadconnected", e => {
-  toast("üéÆ " + (e.gamepad.id || "Controller") + " connected");
+  toast("?? " + (e.gamepad.id || "Controller") + " connected");
   updateGamepads();
 });
 window.addEventListener("gamepaddisconnected", () => {
-  toast("üéÆ Controller disconnected");
+  toast("?? Controller disconnected");
   updateGamepads();
 });
 function rumble(strong, weak, ms, padIdx) {
@@ -1018,11 +1110,11 @@ function renderLB(table, highlightIdx) {
   list = list.slice(0, 8);
   let html = "<tr><th>#</th><th>NAME</th><th>W</th><th style='text-align:right'>SCORE</th></tr>";
   if (!list.length) {
-    html += "<tr><td colspan='4' style='color:#5d688f;text-align:center;padding:.8em'>‚Äî no scores yet ‚Äî</td></tr>";
+    html += "<tr><td colspan='4' style='color:#5d688f;text-align:center;padding:.8em'>°™ no scores yet °™</td></tr>";
   }
   list.forEach((e, i) => {
     const cls = i === highlightIdx ? " class='me'" : "";
-    const tags = (e.mode === "daily" ? "‚òÖ" : "") + (e.coop ? "‚ìò" : "") +
+    const tags = (e.mode === "daily" ? "°Ô" : "") + (e.coop ? "?" : "") +
                  (e.diff === "hardcore" ? "!" : "") + (e.continued ? "+" : "");
     html += `<tr${cls}><td class="rank">${i + 1}</td><td>${e.name}${tags}</td>` +
             `<td class="rank">${e.wave}</td><td class="sc">${e.score.toLocaleString()}</td></tr>`;
@@ -1041,7 +1133,7 @@ function renderAchPanel() {
       has ? 'background:rgba(77,255,158,.08); border:1px solid rgba(77,255,158,.28);'
           : 'background:rgba(150,160,200,.05); border:1px solid rgba(150,160,200,.13);'
     }">
-      <span style="font-size:1.05em; line-height:1;">${has ? 'üèÜ' : 'üîí'}</span>
+      <span style="font-size:1.05em; line-height:1;">${has ? '??' : '??'}</span>
       <div style="flex:1; min-width:0;">
         <div style="font-size:.68em; font-weight:700; letter-spacing:.12em; color:${has ? '#d4ffe3' : '#7d88a8'};">${ach.name}</div>
         <div style="font-size:.6em; color:${has ? '#9acfb3' : '#586280'}; letter-spacing:.04em; margin-top:.15em;">${ach.desc}</div>
@@ -1155,18 +1247,18 @@ function refreshMenuLabels() {
   if (s.lastDate === today && s.streak) {
     el("dailyStreakLabel").textContent = `DAILY STREAK: ${s.streak} DAYS`;
   } else {
-    el("dailyStreakLabel").textContent = "ARCADE ¬∑ WAVE DEFENCE";
+    el("dailyStreakLabel").textContent = "ARCADE °§ WAVE DEFENCE";
   }
 
   const ps = el("padStatus");
   if (conn.length === 0) {
-    ps.textContent = "üéÆ no controller detected ‚Äî press any button to wake one";
+    ps.textContent = "?? no controller detected °™ press any button to wake one";
   } else if (conn.length === 1) {
     const type = CONTROLLER_LABELS[detectControllerType(conn[0].id)];
-    ps.textContent = "üéÆ " + type + " ‚Äî connect a 2nd pad for co-op";
+    ps.textContent = "?? " + type + " °™ connect a 2nd pad for co-op";
   } else {
     const labels = conn.slice(0, 2).map(p => CONTROLLER_LABELS[detectControllerType(p.id)]);
-    ps.textContent = "üéÆ " + labels.join(" + ");
+    ps.textContent = "?? " + labels.join(" + ");
   }
 }
 
@@ -1175,12 +1267,12 @@ function updatePadDebug() {
   if (!box || panels.settings.classList.contains("hidden")) return;
   const gs = gpStates[0];
   if (!gs) {
-    box.innerHTML = "üéÆ <b style='color:#ff4d6d'>No controller on Player 1</b><br/>" +
+    box.innerHTML = "?? <b style='color:#ff4d6d'>No controller on Player 1</b><br/>" +
                     "Make sure your controller is connected and press any button.";
     return;
   }
   const typeLabel = CONTROLLER_LABELS[gs.controllerType] || "Controller";
-  const dot = (on) => `<span style="color:${on ? "#4dd2ff" : "#4a5470"}">‚óè</span>`;
+  const dot = (on) => `<span style="color:${on ? "#4dd2ff" : "#4a5470"}">°Ò</span>`;
   box.innerHTML =
     `<div style="color:#a8b3d0;margin-bottom:.3em">Detected: <b style="color:#4dd2ff">${typeLabel}</b></div>` +
     `AX: <b>${gs.ax.toFixed(2)}</b> &nbsp; AY: <b>${gs.ay.toFixed(2)}</b><br/>` +
@@ -1273,7 +1365,7 @@ function startGame(mode) {
   if (mode === "daily") {
     seedRand(dailySeed());
     const streak = updateDailyStreak();
-    G.dailyLabel = `DAILY ${dailyDateStr()} ¬∑ STREAK ${streak}`;
+    G.dailyLabel = `DAILY ${dailyDateStr()} °§ STREAK ${streak}`;
     unlockAch("daily_play");
   } else {
     seedRand((Math.random() * 0xFFFFFFFF) | 0);
@@ -1299,7 +1391,7 @@ function tryContinue() {
   hidePanels();
   Audio.waveStart();
   startWave(G.wave);
-  toast("CONTINUED ‚Äî score halved");
+  toast("CONTINUED °™ score halved");
 }
 
 function startWave(n) {
@@ -1320,12 +1412,12 @@ function startWave(n) {
     const bossType = getBossTypeForWave(n);
     spawnBoss(n, bossType);
     G.bannerText = "WARNING";
-    G.bannerSub = bossType.name + " ¬∑ " + zone.name;
+    G.bannerSub = bossType.name + " °§ " + zone.name;
   } else {
     const formation = pick(FORMATIONS);
     spawnFormation(n, formation);
     G.bannerText = "WAVE " + n;
-    G.bannerSub = zone.name + " ¬∑ " + formation.name;
+    G.bannerSub = zone.name + " °§ " + formation.name;
     Audio.waveStart();
   }
   G.waveBanner = 2.0;
@@ -1385,12 +1477,14 @@ function spawnBoss(wave, bossType) {
     hitFlash: 0, phase2: false,
     deathChain: 0, deathTimer: 0,
     attackTimers: { primary: 1.6, secondary: 4.0, tertiary: 0.8 },
+    phaseX: 0, phaseY: 0,
   };
   if (bossType.id === "sentinel") {
     boss.arms = [
       { side: -1, phase: -0.6, bob: 0, timer: 1.2 },
       { side: 1, phase: 0.6, bob: 0, timer: 2.4 },
     ];
+    boss.armPhase = 0;
   }
   G.boss = boss;
   Audio.bossWarning();
@@ -1400,7 +1494,7 @@ function togglePause() {
   if (G.state === "playing") {
     G.state = "paused";
     el("pauseStats").innerHTML =
-      `SCORE <b>${G.score.toLocaleString()}</b> &nbsp;¬∑&nbsp; WAVE <b>${G.wave}</b> &nbsp;¬∑&nbsp; ` +
+      `SCORE <b>${G.score.toLocaleString()}</b> &nbsp;°§&nbsp; WAVE <b>${G.wave}</b> &nbsp;°§&nbsp; ` +
       G.players.map(p => `P${p.id + 1}:<b>${p.lives}</b>`).join(" ");
     showPanel("pause");
   } else if (G.state === "paused") {
@@ -1423,10 +1517,10 @@ function gameOver() {
 
   el("goTitle").textContent = "GAME OVER";
   el("goStats").innerHTML =
-    `SCORE <b>${G.score.toLocaleString()}</b> &nbsp;¬∑&nbsp; WAVE <b>${G.wave}</b><br/>` +
+    `SCORE <b>${G.score.toLocaleString()}</b> &nbsp;°§&nbsp; WAVE <b>${G.wave}</b><br/>` +
     `BEST CHAIN <b>x${maxMultFor(G.maxCombo)}</b>` +
-    (G.coop ? " &nbsp;¬∑&nbsp; <b>CO-OP</b>" : "") +
-    ` &nbsp;¬∑&nbsp; ${DIFFICULTY[settings.difficulty].label}` +
+    (G.coop ? " &nbsp;°§&nbsp; <b>CO-OP</b>" : "") +
+    ` &nbsp;°§&nbsp; ${DIFFICULTY[settings.difficulty].label}` +
     `<br/><span style="color:#5d688f;font-size:.85em">${VERSION}</span>`;
 
   el("goEntry").style.display = qualifies && G.score > 0 ? "flex" : "none";
@@ -2240,20 +2334,26 @@ function updateBoss(dt) {
     rumble(0.9, 0.8, 300);
   }
 
+  // Phase accumulator prevents teleporting when rage changes.
   const rage = b.phase2 ? 1.55 : 1;
-  const t = b.t;
 
   if (b.type.id === "hive_queen") {
-    b.x = W / 2 + Math.sin(t * 0.62 * rage) * (W / 2 - 80);
-    b.y = 150 + Math.sin(t * 1.1 * rage) * 22;
+    b.phaseX += dt * 0.62 * rage;
+    b.phaseY += dt * 1.1 * rage;
+    b.x = W / 2 + Math.sin(b.phaseX) * (W / 2 - 80);
+    b.y = 150 + Math.sin(b.phaseY) * 22;
     updateHiveQueen(b, dt, rage);
   } else if (b.type.id === "sentinel") {
-    b.x = W / 2 + Math.sin(t * 0.42 * rage) * (W / 2 - 100);
-    b.y = 140 + Math.sin(t * 0.9 * rage) * 14;
+    b.phaseX += dt * 0.42 * rage;
+    b.phaseY += dt * 0.9 * rage;
+    b.x = W / 2 + Math.sin(b.phaseX) * (W / 2 - 100);
+    b.y = 140 + Math.sin(b.phaseY) * 14;
     updateSentinel(b, dt, rage);
   } else if (b.type.id === "behemoth") {
-    b.x = W / 2 + Math.sin(t * 0.35 * rage) * (W / 2 - 110);
-    b.y = 150 + Math.sin(t * 0.7 * rage) * 18;
+    b.phaseX += dt * 0.35 * rage;
+    b.phaseY += dt * 0.7 * rage;
+    b.x = W / 2 + Math.sin(b.phaseX) * (W / 2 - 110);
+    b.y = 150 + Math.sin(b.phaseY) * 18;
     updateBehemoth(b, dt, rage);
   }
 
@@ -2302,8 +2402,10 @@ function updateHiveQueen(b, dt, rage) {
 function updateSentinel(b, dt, rage) {
   const at = b.attackTimers;
 
+  // Phase accumulator prevents arms from teleporting when rage changes.
+  b.armPhase += dt * 1.6 * rage;
   for (const arm of b.arms) {
-    arm.bob = Math.sin(b.t * 1.6 * rage + arm.phase) * 12;
+    arm.bob = Math.sin(b.armPhase + arm.phase) * 12;
     arm.timer -= dt * rage;
     if (arm.timer <= 0) {
       arm.timer = 1.2;
@@ -3365,7 +3467,7 @@ function drawBossHealth() {
   ctx.textAlign = "center";
   ctx.font = "bold 12px ui-monospace, monospace";
   ctx.fillStyle = b.phase2 ? b.type.mainColRage : b.type.mainCol;
-  ctx.fillText(b.type.name + (b.phase2 ? "  ‚Äî  ENRAGED" : ""), W / 2, by - 8);
+  ctx.fillText(b.type.name + (b.phase2 ? "  °™  ENRAGED" : ""), W / 2, by - 8);
 
   ctx.fillStyle = "rgba(255,255,255,.12)";
   ctx.fillRect(bx, by, bw, 9);
@@ -3741,7 +3843,7 @@ function drawBossDefeatBanner() {
 
   ctx.font = "bold 15px ui-monospace, monospace";
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(G.bossDefeatName + "  ¬∑  +" + G.bossDefeatPts.toLocaleString(), W / 2, H / 2 + 18);
+  ctx.fillText(G.bossDefeatName + "  °§  +" + G.bossDefeatPts.toLocaleString(), W / 2, H / 2 + 18);
 
   ctx.globalAlpha = 1;
   ctx.textBaseline = "alphabetic";
@@ -3764,7 +3866,7 @@ function drawBossWarning() {
   ctx.fillText("WARNING", W / 2, H / 2 - 40);
   ctx.font = "bold 16px ui-monospace, monospace";
   ctx.fillStyle = "#ffd166";
-  ctx.fillText(b.type.name + "  ¬∑  INCOMING", W / 2, H / 2 + 30);
+  ctx.fillText(b.type.name + "  °§  INCOMING", W / 2, H / 2 + 30);
   ctx.globalAlpha = 1;
   ctx.textBaseline = "alphabetic";
 }
