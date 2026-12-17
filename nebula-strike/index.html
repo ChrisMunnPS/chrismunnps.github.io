@@ -131,7 +131,7 @@
         <div class="row">
           <button class="btn small" id="btnAchievements">ACHIEVEMENTS (0/16)</button>
         </div>
-        <div class="pad" id="padStatus">?? no controller detected</div>
+        <div class="pad" id="padStatus">no controller detected</div>
         <div class="sub" id="versionLabel" style="letter-spacing:.3em; color:#5d688f; margin-top:-.5em"></div>
         <div class="row" style="margin-top:.4em; gap:.4em; align-items:center">
           <span style="color:#7f8bb5; letter-spacing:.2em; font-size:.75em;">LEADERBOARD</span>
@@ -182,22 +182,22 @@
       <div class="panel hidden" id="help">
         <h2>HOW TO PLAY</h2>
         <div class="keys">
-          <b>MOVE</b> &nbsp;Arrows/WASD ， Stick/D-pad<br/>
-          <b>FIRE</b> &nbsp;Space ， A ， RT ， Hold mouse<br/>
-          <b>NOVA</b> &nbsp;X/Shift ， X/Y button<br/>
-          <b>PAUSE</b> &nbsp;P/Esc ， Start<br/><br/>
+          <b>MOVE</b> &nbsp;Arrows/WASD / Stick/D-pad<br/>
+          <b>FIRE</b> &nbsp;Space / A / RT / Hold mouse<br/>
+          <b>NOVA</b> &nbsp;X/Shift / X/Y button<br/>
+          <b>PAUSE</b> &nbsp;P/Esc / Start<br/><br/>
           <b>STAGES</b> &nbsp;Enemies stream in continuously.<br/>
           Progress bar shows stage completion.<br/>
           Clear the quota and the screen to advance.<br/>
           Powerups reset at the start of each stage.<br/><br/>
           <b>POWERUPS</b><br/>
-          <b style="color:#4dd2ff">W</b> Weapon level up (L1★L4)<br/>
+          <b style="color:#4dd2ff">W</b> Weapon level up (L1-L4)<br/>
           <b style="color:#ff6b9d">M</b> Homing missiles (+6, cap 12)<br/>
           <b style="color:#4dff9e">S</b> Shield charge<br/>
           <b style="color:#ffd166">N</b> Nova bomb<br/>
           <b style="color:#ff9f4d">R</b> Rear cannon (fires down)<br/><br/>
-          <b>ZONES</b> &nbsp;5 sectors ， 5 formations<br/>
-          <b>BOSSES</b> &nbsp;Hive Queen ， Sentinel ， Behemoth<br/>
+          <b>ZONES</b> &nbsp;5 sectors / 5 formations<br/>
+          <b>BOSSES</b> &nbsp;Hive Queen / Sentinel / Behemoth<br/>
           Every 5th stage: boss fight.
         </div>
         <button class="btn primary" id="btnHelpBack" style="margin-top:.4em">BACK</button>
@@ -225,8 +225,11 @@
         <table class="lb" id="lbOver"></table>
         <div class="row" style="margin-top:.4em">
           <button class="btn primary" id="btnRetry">RETRY</button>
-          <button class="btn" id="btnContinue" style="display:none; border-color:#ffd166; color:#ffd166;">CONTINUE ?</button>
-          <button class="btn" id="btnMenu">MENU</button>
+          <button class="btn" id="btnContinue" style="display:none; border-color:#ffd166; color:#ffd166;">CONTINUE 1/2</button>
+        </div>
+        <div class="row" style="margin-top:.3em">
+          <button class="btn small" id="btnGoAchievements">ACHIEVEMENTS</button>
+          <button class="btn small" id="btnMenu">MENU</button>
         </div>
       </div>
 
@@ -260,7 +263,7 @@
    NEBULA STRIKE
    ============================================================ */
 
-const VERSION = "v2.6.0";
+const VERSION = "v2.7.0";
 const W = 480, H = 720;
 const COLS = 8, ROWS = 4;
 const SLOT_DX = 46, SLOT_DY = 44;
@@ -615,7 +618,6 @@ const G = {
   bossDefeatTimer: 0, bossDefeatName: "", bossDefeatPts: 0,
   continueUsed: false, continued: false,
   runStats: null,
-  // Stage director (194x-style continuous spawning)
   stageActive: false,
   stageTime: 0,
   stageMaxTime: 0,
@@ -871,11 +873,11 @@ function updateGamepads() {
   }
 }
 window.addEventListener("gamepadconnected", e => {
-  toast("?? " + (e.gamepad.id || "Controller") + " connected");
+  toast("Controller connected: " + (e.gamepad.id || "gamepad").split("(")[0].trim());
   updateGamepads();
 });
 window.addEventListener("gamepaddisconnected", () => {
-  toast("?? Controller disconnected");
+  toast("Controller disconnected");
   updateGamepads();
 });
 function rumble(strong, weak, ms, padIdx) {
@@ -997,8 +999,13 @@ function updatePadMenuNav() {
   if (gs.backEdge) {
     if (panelName === "settings" || panelName === "help" || panelName === "achievements") {
       saveSettings(settings);
-      showPanel("menu");
-      refreshMenuLabels();
+      if (panelName === "achievements") {
+        // use the back handler for correct return path
+        el("btnAchBack").click();
+      } else {
+        showPanel("menu");
+        refreshMenuLabels();
+      }
       Audio.menuBack();
     } else if (panelName === "pause") {
       togglePause();
@@ -1059,13 +1066,18 @@ function renderLB(table, highlightIdx) {
   list = list.slice(0, 8);
   let html = "<tr><th>#</th><th>NAME</th><th>W</th><th style='text-align:right'>SCORE</th></tr>";
   if (!list.length) {
-    html += "<tr><td colspan='4' style='color:#5d688f;text-align:center;padding:.8em'>！ no scores yet ！</td></tr>";
+    html += "<tr><td colspan='4' style='color:#5d688f;text-align:center;padding:.8em'>- no scores yet -</td></tr>";
   }
   list.forEach((e, i) => {
     const cls = i === highlightIdx ? " class='me'" : "";
-    const tags = (e.mode === "daily" ? "￥" : "") + (e.coop ? "?" : "") +
-                 (e.diff === "hardcore" ? "!" : "") + (e.continued ? "+" : "");
-    html += `<tr${cls}><td class="rank">${i + 1}</td><td>${e.name}${tags}</td>` +
+    // ASCII-safe tags (avoid Unicode symbols that tofu on some fonts)
+    let tags = "";
+    if (e.mode === "daily") tags += "<span style='color:#ffd166'>[D]</span>";
+    if (e.coop) tags += "<span style='color:#4dff9e'>[C]</span>";
+    if (e.diff === "hardcore") tags += "<span style='color:#ff4d6d'>[H]</span>";
+    if (e.continued) tags += "<span style='color:#ffd166'>[+]</span>";
+    const tagHtml = tags ? " " + tags : "";
+    html += `<tr${cls}><td class="rank">${i + 1}</td><td>${e.name}${tagHtml}</td>` +
             `<td class="rank">${e.wave}</td><td class="sc">${e.score.toLocaleString()}</td></tr>`;
   });
   table.innerHTML = html;
@@ -1124,12 +1136,35 @@ function peekStreak() {
   catch (e) { return {}; }
 }
 
+/* ---------- Achievements panel navigation tracking ---------- */
+let achReturnTo = "menu";
+
 el("btnStart").onclick = () => { Audio.init(); Audio.resume(); startGame("normal"); };
 el("btnDaily").onclick = () => { Audio.init(); Audio.resume(); startGame("daily"); };
 el("btnHelp").onclick = () => showPanel("help");
 el("btnHelpBack").onclick = () => { showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
-el("btnAchievements").onclick = () => { renderAchPanel(); showPanel("achievements"); };
-el("btnAchBack").onclick = () => { showPanel("menu"); renderLB(el("lbMenu")); refreshMenuLabels(); };
+el("btnAchievements").onclick = () => {
+  achReturnTo = "menu";
+  renderAchPanel();
+  showPanel("achievements");
+};
+el("btnGoAchievements").onclick = () => {
+  achReturnTo = "gameover";
+  renderAchPanel();
+  showPanel("achievements");
+};
+el("btnAchBack").onclick = () => {
+  const to = achReturnTo;
+  achReturnTo = "menu";
+  if (to === "gameover") {
+    showPanel("gameover");
+    renderLB(el("lbOver"));
+  } else {
+    showPanel("menu");
+    renderLB(el("lbMenu"));
+    refreshMenuLabels();
+  }
+};
 el("btnSettings").onclick = () => { showPanel("settings"); syncSettingsUI(); updatePadDebug(); };
 el("btnSettingsBack").onclick = () => { saveSettings(settings); showPanel("menu"); refreshMenuLabels(); };
 el("btnResume").onclick = () => togglePause();
@@ -1204,18 +1239,18 @@ function refreshMenuLabels() {
   if (s.lastDate === today && s.streak) {
     el("dailyStreakLabel").textContent = `DAILY STREAK: ${s.streak} DAYS`;
   } else {
-    el("dailyStreakLabel").textContent = "ARCADE ， WAVE DEFENCE";
+    el("dailyStreakLabel").textContent = "ARCADE / WAVE DEFENCE";
   }
 
   const ps = el("padStatus");
   if (conn.length === 0) {
-    ps.textContent = "?? no controller detected ！ press any button to wake one";
+    ps.textContent = "no controller detected - press any button to wake one";
   } else if (conn.length === 1) {
     const type = CONTROLLER_LABELS[detectControllerType(conn[0].id)];
-    ps.textContent = "?? " + type + " ！ connect a 2nd pad for co-op";
+    ps.textContent = type + " ready" + (settings.coop ? " (need 2 for co-op)" : "");
   } else {
     const labels = conn.slice(0, 2).map(p => CONTROLLER_LABELS[detectControllerType(p.id)]);
-    ps.textContent = "?? " + labels.join(" + ");
+    ps.textContent = labels.join(" + ");
   }
 }
 
@@ -1224,12 +1259,12 @@ function updatePadDebug() {
   if (!box || panels.settings.classList.contains("hidden")) return;
   const gs = gpStates[0];
   if (!gs) {
-    box.innerHTML = "?? <b style='color:#ff4d6d'>No controller on Player 1</b><br/>" +
+    box.innerHTML = "<b style='color:#ff4d6d'>No controller on Player 1</b><br/>" +
                     "Make sure your controller is connected and press any button.";
     return;
   }
   const typeLabel = CONTROLLER_LABELS[gs.controllerType] || "Controller";
-  const dot = (on) => `<span style="color:${on ? "#4dd2ff" : "#4a5470"}">¢</span>`;
+  const dot = (on) => `<span style="color:${on ? "#4dd2ff" : "#4a5470"}">*</span>`;
   box.innerHTML =
     `<div style="color:#a8b3d0;margin-bottom:.3em">Detected: <b style="color:#4dd2ff">${typeLabel}</b></div>` +
     `AX: <b>${gs.ax.toFixed(2)}</b> &nbsp; AY: <b>${gs.ay.toFixed(2)}</b><br/>` +
@@ -1292,7 +1327,6 @@ document.addEventListener("fullscreenchange", () => {
 const maxMultFor = c => 1 + Math.min(7, Math.floor(c / 4));
 
 function startGame(mode) {
-  // Achievements reset at the start of every game.
   clearAch();
   console.log("[ACH] Reset for new game");
 
@@ -1333,7 +1367,7 @@ function startGame(mode) {
   if (mode === "daily") {
     seedRand(dailySeed());
     const streak = updateDailyStreak();
-    G.dailyLabel = `DAILY ${dailyDateStr()} ， STREAK ${streak}`;
+    G.dailyLabel = `DAILY ${dailyDateStr()} / STREAK ${streak}`;
     unlockAch("daily_play");
   } else {
     seedRand((Math.random() * 0xFFFFFFFF) | 0);
@@ -1360,10 +1394,9 @@ function tryContinue() {
   hidePanels();
   Audio.waveStart();
   startWave(G.wave);
-  toast("CONTINUED ！ score halved");
+  toast("CONTINUED - score halved");
 }
 
-/* ---------- Stage start (194x-style continuous spawning) ---------- */
 function resetPlayerPowerups() {
   for (const p of G.players) {
     p.weaponLevel = 0;
@@ -1381,7 +1414,7 @@ function startWave(n) {
   G.ebullets = [];
   G.mines = [];
   G.boss = null;
-  G.powerups = [];   // powerups cleared at every stage start
+  G.powerups = [];
   G.wave = n;
   G.waveEndTimer = 0;
   G.waveNoHit = true;
@@ -1390,31 +1423,28 @@ function startWave(n) {
   G.bossDefeatName = "";
   G.bossDefeatPts = 0;
 
-  // Reset player buffs ！ "start with no powerups"
   resetPlayerPowerups();
 
   const zone = ZONES[G.zone];
   if (n % 5 === 0) {
-    // Boss wave
     const bossType = getBossTypeForWave(n);
     spawnBoss(n, bossType);
     G.bannerText = "WARNING";
-    G.bannerSub = bossType.name + " ， " + zone.name;
+    G.bannerSub = bossType.name + " - " + zone.name;
     G.stageActive = false;
     G.enemyQuota = 0;
     G.enemiesSpawned = 0;
     G.stageTime = 0;
     G.stageMaxTime = 0;
   } else {
-    // Regular stage ！ continuous spawning
     G.bannerText = "STAGE " + n;
-    G.bannerSub = zone.name + " ， " + pick(FORMATIONS).name;
+    G.bannerSub = zone.name + " - " + pick(FORMATIONS).name;
     G.stageActive = true;
-    G.enemyQuota = 32 + n * 3;                   // 35, 38, 41, 44... (boss skips)
+    G.enemyQuota = 32 + n * 3;
     G.enemiesSpawned = 0;
     G.stageTime = 0;
-    G.stageMaxTime = 30 + Math.min(20, n * 2);   // 32s..50s
-    G.spawnTimer = 1.2;                          // first squad shortly after banner
+    G.stageMaxTime = 30 + Math.min(20, n * 2);
+    G.spawnTimer = 1.2;
     G.spawnInterval = Math.max(1.0, 2.2 - n * 0.08);
     Audio.waveStart();
   }
@@ -1431,11 +1461,10 @@ function pickWaveTypes(wave) {
   return types;
 }
 
-/* ---------- Squad spawner ！ continuous flow ---------- */
 function spawnSquad() {
   const remaining = G.enemyQuota - G.enemiesSpawned;
   if (remaining <= 0) return;
-  const baseCount = 3 + Math.floor(R() * 3);   // 3-5 enemies
+  const baseCount = 3 + Math.floor(R() * 3);
   const count = Math.min(remaining, baseCount);
   const waveTypes = pickWaveTypes(G.wave);
   const pattern = pick(["line", "v", "scatter", "column"]);
@@ -1554,7 +1583,7 @@ function togglePause() {
     G.state = "paused";
     const achCount = Object.keys(loadAch()).length;
     el("pauseStats").innerHTML =
-      `SCORE <b>${G.score.toLocaleString()}</b> &nbsp;，&nbsp; WAVE <b>${G.wave}</b> &nbsp;，&nbsp; ` +
+      `SCORE <b>${G.score.toLocaleString()}</b> &nbsp;/&nbsp; WAVE <b>${G.wave}</b> &nbsp;/&nbsp; ` +
       G.players.map(p => `P${p.id + 1}:<b>${p.lives}</b>`).join(" ") +
       `<br/>ACHIEVEMENTS <b>${achCount}/${ACHIEVEMENTS.length}</b>`;
     showPanel("pause");
@@ -1579,12 +1608,14 @@ function gameOver() {
 
   el("goTitle").textContent = "GAME OVER";
   el("goStats").innerHTML =
-    `SCORE <b>${G.score.toLocaleString()}</b> &nbsp;，&nbsp; WAVE <b>${G.wave}</b><br/>` +
+    `SCORE <b>${G.score.toLocaleString()}</b> &nbsp;/&nbsp; WAVE <b>${G.wave}</b><br/>` +
     `BEST CHAIN <b>x${maxMultFor(G.maxCombo)}</b>` +
-    (G.coop ? " &nbsp;，&nbsp; <b>CO-OP</b>" : "") +
-    ` &nbsp;，&nbsp; ${DIFFICULTY[settings.difficulty].label}` +
+    (G.coop ? " &nbsp;/&nbsp; <b>CO-OP</b>" : "") +
+    ` &nbsp;/&nbsp; ${DIFFICULTY[settings.difficulty].label}` +
     `<br/>ACHIEVEMENTS <b>${achCount}/${ACHIEVEMENTS.length}</b>` +
     `<br/><span style="color:#5d688f;font-size:.85em">${VERSION}</span>`;
+
+  el("btnGoAchievements").textContent = "ACHIEVEMENTS (" + achCount + "/" + ACHIEVEMENTS.length + ")";
 
   el("goEntry").style.display = qualifies && G.score > 0 ? "flex" : "none";
   el("nameInput").value = localStorage.getItem("nebula_strike_name") || "";
@@ -1653,10 +1684,9 @@ function update(dt) {
     if (G.comboTimer <= 0) G.combo = 0;
   }
 
-  /* ---------- Stage progression ---------- */
   if (!G.pendingGameOver) {
     if (G.boss) {
-      // Boss alive ！ no stage logic
+      // Boss alive - no stage logic
     } else if (G.bossDefeatTimer > 0) {
       G.bossDefeatTimer -= dt;
       if (G.bossDefeatTimer <= 0 && G.enemies.length === 0 && !G.boss) {
@@ -1665,7 +1695,6 @@ function update(dt) {
     } else if (G.stageActive) {
       G.stageTime += dt;
 
-      // Continuous spawning
       if (G.enemiesSpawned < G.enemyQuota) {
         G.spawnTimer -= dt;
         if (G.spawnTimer <= 0) {
@@ -1674,13 +1703,11 @@ function update(dt) {
         }
       }
 
-      // Safety: force-clear if stuck way past timeout
       if (G.stageTime > G.stageMaxTime * 1.8 && G.enemies.length > 0) {
         for (const e of G.enemies) explode(e.x, e.y, e.def.color, 6);
         G.enemies = [];
       }
 
-      // Stage end check
       const quotaDone = G.enemiesSpawned >= G.enemyQuota;
       const timedOut = G.stageTime >= G.stageMaxTime;
       const cleared = G.enemies.length === 0;
@@ -1691,7 +1718,6 @@ function update(dt) {
         G.waveEndTimer = 0;
       }
     } else if (G.enemies.length === 0) {
-      // Fallback for edge cases
       G.waveEndTimer += dt;
       if (G.waveEndTimer > 1.1) nextWave();
     } else {
@@ -2103,7 +2129,6 @@ function updateEnemies(dt) {
   for (let i = G.enemies.length - 1; i >= 0; i--) {
     const e = G.enemies[i];
 
-    // Remove flying enemies that exit screen
     if (e.state === "flying" && (e.y > H + 120 || e.x < -80 || e.x > W + 80)) {
       G.enemies.splice(i, 1);
       continue;
@@ -2112,7 +2137,6 @@ function updateEnemies(dt) {
     if (e.hitFlash > 0) e.hitFlash -= dt;
     e.stateTimer += dt;
 
-    // Safety net for non-flying off-screen enemies
     if (e.state !== "entering" && e.state !== "flying" &&
         (e.y > H + 200 || e.x < -200 || e.x > W + 200)) {
       e.state = "formation";
@@ -3601,7 +3625,7 @@ function drawBossHealth() {
   ctx.textAlign = "center";
   ctx.font = "bold 12px ui-monospace, monospace";
   ctx.fillStyle = b.phase2 ? b.type.mainColRage : b.type.mainCol;
-  ctx.fillText(b.type.name + (b.phase2 ? "  ！  ENRAGED" : ""), W / 2, by - 8);
+  ctx.fillText(b.type.name + (b.phase2 ? " - ENRAGED" : ""), W / 2, by - 8);
 
   ctx.fillStyle = "rgba(255,255,255,.12)";
   ctx.fillRect(bx, by, bw, 9);
@@ -3848,7 +3872,6 @@ function drawHUD() {
   ctx.fillStyle = (ZONES[G.zone] || ZONES[0]).accent;
   ctx.fillText(String(G.wave), W - 14, 50);
 
-  // Stage progress bar (194x-style)
   if (G.state === "playing" && G.stageActive && !G.boss) {
     const pct = clamp(G.enemiesSpawned / Math.max(1, G.enemyQuota), 0, 1);
     ctx.fillStyle = "rgba(255,255,255,.12)";
@@ -3992,7 +4015,7 @@ function drawBossDefeatBanner() {
 
   ctx.font = "bold 15px ui-monospace, monospace";
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(G.bossDefeatName + "  ，  +" + G.bossDefeatPts.toLocaleString(), W / 2, H / 2 + 18);
+  ctx.fillText(G.bossDefeatName + "  /  +" + G.bossDefeatPts.toLocaleString(), W / 2, H / 2 + 18);
 
   ctx.globalAlpha = 1;
   ctx.textBaseline = "alphabetic";
@@ -4015,7 +4038,7 @@ function drawBossWarning() {
   ctx.fillText("WARNING", W / 2, H / 2 - 40);
   ctx.font = "bold 16px ui-monospace, monospace";
   ctx.fillStyle = "#ffd166";
-  ctx.fillText(b.type.name + "  ，  INCOMING", W / 2, H / 2 + 30);
+  ctx.fillText(b.type.name + "  /  INCOMING", W / 2, H / 2 + 30);
   ctx.globalAlpha = 1;
   ctx.textBaseline = "alphabetic";
 }
