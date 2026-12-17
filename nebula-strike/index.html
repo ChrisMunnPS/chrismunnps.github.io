@@ -186,6 +186,10 @@
           <b>FIRE</b> &nbsp;Space ， A ， RT ， Hold mouse<br/>
           <b>NOVA</b> &nbsp;X/Shift ， X/Y button<br/>
           <b>PAUSE</b> &nbsp;P/Esc ， Start<br/><br/>
+          <b>STAGES</b> &nbsp;Enemies stream in continuously.<br/>
+          Progress bar shows stage completion.<br/>
+          Clear the quota and the screen to advance.<br/>
+          Powerups reset at the start of each stage.<br/><br/>
           <b>POWERUPS</b><br/>
           <b style="color:#4dd2ff">W</b> Weapon level up (L1★L4)<br/>
           <b style="color:#ff6b9d">M</b> Homing missiles (+6, cap 12)<br/>
@@ -194,9 +198,7 @@
           <b style="color:#ff9f4d">R</b> Rear cannon (fires down)<br/><br/>
           <b>ZONES</b> &nbsp;5 sectors ， 5 formations<br/>
           <b>BOSSES</b> &nbsp;Hive Queen ， Sentinel ， Behemoth<br/>
-          Each has distinct weak points + attacks.<br/><br/>
-          <b>CONTINUE</b> &nbsp;One per run ！ restarts wave, halves score.<br/>
-          <b>ACHIEVEMENTS</b> &nbsp;Reset at the start of every game.
+          Every 5th stage: boss fight.
         </div>
         <button class="btn primary" id="btnHelpBack" style="margin-top:.4em">BACK</button>
       </div>
@@ -258,7 +260,7 @@
    NEBULA STRIKE
    ============================================================ */
 
-const VERSION = "v2.5.0";
+const VERSION = "v2.6.0";
 const W = 480, H = 720;
 const COLS = 8, ROWS = 4;
 const SLOT_DX = 46, SLOT_DY = 44;
@@ -374,20 +376,10 @@ function unlockAch(id) {
   if (def) {
     console.log("[ACH] Unlocked:", def.name);
     showAchToast(def);
-    queueAchBanner(def);
     Audio.achievement();
   }
   renderAchPanel();
   return true;
-}
-
-/* Canvas banner (guaranteed to render) */
-function queueAchBanner(ach) {
-  G.achBannerQueue.push({ name: ach.name, desc: ach.desc });
-  if (!G.achBanner) {
-    const b = G.achBannerQueue.shift();
-    G.achBanner = { name: b.name, desc: b.desc, timeLeft: 2.8, max: 2.8 };
-  }
 }
 
 /* ---------- Audio ---------- */
@@ -623,8 +615,14 @@ const G = {
   bossDefeatTimer: 0, bossDefeatName: "", bossDefeatPts: 0,
   continueUsed: false, continued: false,
   runStats: null,
-  achBannerQueue: [],
-  achBanner: null,
+  // Stage director (194x-style continuous spawning)
+  stageActive: false,
+  stageTime: 0,
+  stageMaxTime: 0,
+  enemiesSpawned: 0,
+  enemyQuota: 0,
+  spawnTimer: 0,
+  spawnInterval: 2.0,
 };
 
 const stars = [];
@@ -660,82 +658,9 @@ const ENEMY_POOL = [
 const DRONE_DEF = { kind:"drone", ability:"none", color:"#ff9f4d", dark:"#6b3a12",
   glow:"rgba(255,159,77,.5)", hp:1, score:70, r:10, name:"DRONE" };
 
-/* ---------- Formation patterns ---------- */
-function gridSlots() {
-  const slots = [];
-  const cols = 6;
-  const startX = (W - (cols - 1) * SLOT_DX) / 2;
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < cols; col++) {
-      slots.push({ row, col,
-        slotX: startX + col * SLOT_DX,
-        slotY: SLOT_Y0 + row * SLOT_DY });
-    }
-  }
-  return slots;
-}
-function vSlots() {
-  const slots = [];
-  const counts = [6, 5, 4, 3];
-  for (let row = 0; row < 4; row++) {
-    const count = counts[row];
-    const startCol = (COLS - count) / 2;
-    for (let i = 0; i < count; i++) {
-      slots.push({ row, col: startCol + i,
-        slotX: SLOT_X0 + (startCol + i) * SLOT_DX,
-        slotY: SLOT_Y0 + row * SLOT_DY });
-    }
-  }
-  return slots;
-}
-function diamondSlots() {
-  const slots = [];
-  const counts = [2, 4, 4, 2];
-  for (let row = 0; row < 4; row++) {
-    const count = counts[row];
-    const startCol = (COLS - count) / 2;
-    for (let i = 0; i < count; i++) {
-      slots.push({ row, col: startCol + i,
-        slotX: SLOT_X0 + (startCol + i) * SLOT_DX,
-        slotY: SLOT_Y0 + row * SLOT_DY });
-    }
-  }
-  return slots;
-}
-function pincerSlots() {
-  const slots = [];
-  for (let row = 0; row < 4; row++) {
-    for (let i = 0; i < 3; i++) {
-      slots.push({ row, col: i,
-        slotX: SLOT_X0 + i * SLOT_DX,
-        slotY: SLOT_Y0 + row * SLOT_DY });
-      slots.push({ row, col: COLS - 1 - i,
-        slotX: SLOT_X0 + (COLS - 1 - i) * SLOT_DX,
-        slotY: SLOT_Y0 + row * SLOT_DY });
-    }
-  }
-  return slots;
-}
-function waveSlots() {
-  const slots = [];
-  const cols = 6;
-  const startX = (W - (cols - 1) * SLOT_DX) / 2;
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < cols; col++) {
-      const off = Math.sin(col * 0.6 + row * 0.5) * 16;
-      slots.push({ row, col,
-        slotX: startX + col * SLOT_DX,
-        slotY: SLOT_Y0 + row * SLOT_DY + off });
-    }
-  }
-  return slots;
-}
+/* ---------- Stage formation flavor names ---------- */
 const FORMATIONS = [
-  { name: "GRID",    fn: gridSlots },
-  { name: "V-WING",  fn: vSlots },
-  { name: "DIAMOND", fn: diamondSlots },
-  { name: "PINCER",  fn: pincerSlots },
-  { name: "WAVE",    fn: waveSlots },
+  { name: "GRID" }, { name: "V-WING" }, { name: "DIAMOND" }, { name: "PINCER" }, { name: "WAVE" },
 ];
 
 /* ---------- Boss types ---------- */
@@ -1390,8 +1315,13 @@ function startGame(mode) {
   G.grazeTimer = 0;
   G.bossDefeatTimer = 0; G.bossDefeatName = ""; G.bossDefeatPts = 0;
   G.continueUsed = false; G.continued = false;
-  G.achBannerQueue = [];
-  G.achBanner = null;
+  G.stageActive = false;
+  G.stageTime = 0;
+  G.stageMaxTime = 0;
+  G.enemiesSpawned = 0;
+  G.enemyQuota = 0;
+  G.spawnTimer = 0;
+  G.spawnInterval = 2.0;
   G.runStats = {
     kills: 0, waveCleared: 0, bossesKilled: 0, wavesNoHit: 0,
     critHits: 0, powerupsCollected: 0, missilesFired: 0, grazes: 0,
@@ -1433,11 +1363,25 @@ function tryContinue() {
   toast("CONTINUED ！ score halved");
 }
 
+/* ---------- Stage start (194x-style continuous spawning) ---------- */
+function resetPlayerPowerups() {
+  for (const p of G.players) {
+    p.weaponLevel = 0;
+    p.twin = 0;
+    p.rapid = 0;
+    p.shield = 0;
+    p.nova = 0;
+    p.rear = 0;
+    p.missiles = 0;
+  }
+}
+
 function startWave(n) {
   G.enemies = [];
   G.ebullets = [];
   G.mines = [];
   G.boss = null;
+  G.powerups = [];   // powerups cleared at every stage start
   G.wave = n;
   G.waveEndTimer = 0;
   G.waveNoHit = true;
@@ -1446,17 +1390,32 @@ function startWave(n) {
   G.bossDefeatName = "";
   G.bossDefeatPts = 0;
 
+  // Reset player buffs ！ "start with no powerups"
+  resetPlayerPowerups();
+
   const zone = ZONES[G.zone];
   if (n % 5 === 0) {
+    // Boss wave
     const bossType = getBossTypeForWave(n);
     spawnBoss(n, bossType);
     G.bannerText = "WARNING";
     G.bannerSub = bossType.name + " ， " + zone.name;
+    G.stageActive = false;
+    G.enemyQuota = 0;
+    G.enemiesSpawned = 0;
+    G.stageTime = 0;
+    G.stageMaxTime = 0;
   } else {
-    const formation = pick(FORMATIONS);
-    spawnFormation(n, formation);
-    G.bannerText = "WAVE " + n;
-    G.bannerSub = zone.name + " ， " + formation.name;
+    // Regular stage ！ continuous spawning
+    G.bannerText = "STAGE " + n;
+    G.bannerSub = zone.name + " ， " + pick(FORMATIONS).name;
+    G.stageActive = true;
+    G.enemyQuota = 32 + n * 3;                   // 35, 38, 41, 44... (boss skips)
+    G.enemiesSpawned = 0;
+    G.stageTime = 0;
+    G.stageMaxTime = 30 + Math.min(20, n * 2);   // 32s..50s
+    G.spawnTimer = 1.2;                          // first squad shortly after banner
+    G.spawnInterval = Math.max(1.0, 2.2 - n * 0.08);
     Audio.waveStart();
   }
   G.waveBanner = 2.0;
@@ -1472,37 +1431,98 @@ function pickWaveTypes(wave) {
   return types;
 }
 
-function spawnFormation(wave, formation) {
-  const waveTypes = pickWaveTypes(wave);
-  const slots = formation.fn();
-  const fromLeft = R() < 0.5;
+/* ---------- Squad spawner ！ continuous flow ---------- */
+function spawnSquad() {
+  const remaining = G.enemyQuota - G.enemiesSpawned;
+  if (remaining <= 0) return;
+  const baseCount = 3 + Math.floor(R() * 3);   // 3-5 enemies
+  const count = Math.min(remaining, baseCount);
+  const waveTypes = pickWaveTypes(G.wave);
+  const pattern = pick(["line", "v", "scatter", "column"]);
 
-  for (const slot of slots) {
-    const def = waveTypes[slot.row % waveTypes.length];
-    const delay = slot.col * 0.05 + slot.row * 0.12 + RR(0, 0.08);
-    const p0 = { x: fromLeft ? -110 : W + 110, y: RR(-160, -60) };
-    const p1 = { x: slot.slotX + (fromLeft ? 190 : -190), y: -150 };
-    const hpBase = def.hp + (wave >= 7 ? 1 : 0) + diff.hpBonus;
+  for (let i = 0; i < count; i++) {
+    const def = pick(waveTypes);
+    const hpBase = def.hp + (G.wave >= 7 ? 1 : 0) + diff.hpBonus;
 
-    G.enemies.push({
-      row: slot.row, col: slot.col, def,
-      ability: def.ability,
-      slotX: slot.slotX, slotY: slot.slotY,
-      x: p0.x, y: p0.y,
-      angle: Math.PI / 2,
-      state: "entering", stateTimer: 0,
-      t: -delay, dur: 1.25,
-      p0, p1,
-      hp: hpBase, maxHp: hpBase,
-      shield: def.ability === "armor" ? 1 : 0,
-      r: def.r,
-      path: null, wp: 0,
-      diveSpeed: 0,
-      fireTimer: RR(2.5, 6.5),
-      hitFlash: 0,
-      swayPhase: RR(0, TAU),
-    });
+    let startX;
+    if (pattern === "line") {
+      startX = (W / (count + 1)) * (i + 1);
+    } else if (pattern === "v") {
+      startX = W / 2 + (i - (count - 1) / 2) * 60;
+    } else if (pattern === "scatter") {
+      startX = RR(40, W - 40);
+    } else {
+      startX = W / 2 + RR(-30, 30);
+    }
+    startX = clamp(startX, 30, W - 30);
+    const startY = -50 - i * 25;
+    const flyThrough = R() < 0.55;
+
+    if (flyThrough) {
+      const path = buildFlyThroughPath(startX, startY);
+      G.enemies.push({
+        row: 5, col: i, def, ability: def.ability,
+        slotX: startX, slotY: 120 + (i % 4) * 40,
+        x: startX, y: startY, angle: Math.PI / 2,
+        state: "flying", stateTimer: 0,
+        t: 0, dur: 1.1, p0: null, p1: null,
+        hp: hpBase, maxHp: hpBase,
+        shield: def.ability === "armor" ? 1 : 0,
+        r: def.r, path, wp: 0,
+        diveSpeed: (180 + G.wave * 12 + RR(0, 45)) * diff.speedMul,
+        fireTimer: RR(1.5, 4.0),
+        hitFlash: 0, swayPhase: RR(0, TAU),
+      });
+    } else {
+      const slotX = clamp(startX + RR(-40, 40), 40, W - 40);
+      const slotY = 118 + (i % 4) * 44;
+      const p0 = { x: startX, y: startY };
+      const p1 = { x: slotX + (startX < W / 2 ? 160 : -160), y: -140 };
+      G.enemies.push({
+        row: 5, col: i, def, ability: def.ability,
+        slotX, slotY,
+        x: p0.x, y: p0.y, angle: Math.PI / 2,
+        state: "entering", stateTimer: 0,
+        t: 0, dur: 1.1, p0, p1,
+        hp: hpBase, maxHp: hpBase,
+        shield: def.ability === "armor" ? 1 : 0,
+        r: def.r, path: null, wp: 0,
+        diveSpeed: 0,
+        fireTimer: RR(2.5, 6.5),
+        hitFlash: 0, swayPhase: RR(0, TAU),
+      });
+    }
+    G.enemiesSpawned++;
   }
+}
+
+function buildFlyThroughPath(startX, startY) {
+  const pattern = pick(["straight", "weave", "zigzag", "arc"]);
+  const points = [];
+  if (pattern === "straight") {
+    points.push({ x: startX, y: startY });
+    points.push({ x: startX + RR(-30, 30), y: H * 0.4 });
+    points.push({ x: startX + RR(-50, 50), y: H + 80 });
+  } else if (pattern === "weave") {
+    const dir = startX < W / 2 ? 1 : -1;
+    points.push({ x: startX, y: startY });
+    points.push({ x: W * 0.25 + RR(-20, 20), y: H * 0.35 });
+    points.push({ x: W * 0.75 + RR(-20, 20), y: H * 0.6 });
+    points.push({ x: startX + dir * 40, y: H + 80 });
+  } else if (pattern === "zigzag") {
+    points.push({ x: startX, y: startY });
+    points.push({ x: clamp(startX + 90, 30, W - 30), y: H * 0.28 });
+    points.push({ x: clamp(startX - 90, 30, W - 30), y: H * 0.5 });
+    points.push({ x: clamp(startX + 70, 30, W - 30), y: H * 0.72 });
+    points.push({ x: startX, y: H + 80 });
+  } else {
+    const dir = startX < W / 2 ? 1 : -1;
+    points.push({ x: startX, y: startY });
+    points.push({ x: W / 2 + dir * 60, y: H * 0.4 });
+    points.push({ x: W / 2 + dir * 40, y: H * 0.7 });
+    points.push({ x: startX, y: H + 80 });
+  }
+  return points;
 }
 
 function spawnBoss(wave, bossType) {
@@ -1601,18 +1621,6 @@ function update(dt) {
   if (G.goLock > 0) G.goLock -= dt;
   if (G.grazeTimer > 0) G.grazeTimer -= dt;
 
-  // Canvas achievement banner timer
-  if (G.achBanner) {
-    G.achBanner.timeLeft -= dt;
-    if (G.achBanner.timeLeft <= 0) {
-      G.achBanner = null;
-      if (G.achBannerQueue.length) {
-        const b = G.achBannerQueue.shift();
-        G.achBanner = { name: b.name, desc: b.desc, timeLeft: 2.8, max: 2.8 };
-      }
-    }
-  }
-
   for (const s of stars) {
     s.y += (18 + s.z * 55) * dt;
     if (s.y > H + 4) { s.y = -4; s.x = Math.random() * W; }
@@ -1645,16 +1653,50 @@ function update(dt) {
     if (G.comboTimer <= 0) G.combo = 0;
   }
 
-  if (G.bossDefeatTimer > 0 && !G.pendingGameOver) {
-    G.bossDefeatTimer -= dt;
-    if (G.bossDefeatTimer <= 0 && G.enemies.length === 0 && !G.boss) {
-      nextWave();
+  /* ---------- Stage progression ---------- */
+  if (!G.pendingGameOver) {
+    if (G.boss) {
+      // Boss alive ！ no stage logic
+    } else if (G.bossDefeatTimer > 0) {
+      G.bossDefeatTimer -= dt;
+      if (G.bossDefeatTimer <= 0 && G.enemies.length === 0 && !G.boss) {
+        nextWave();
+      }
+    } else if (G.stageActive) {
+      G.stageTime += dt;
+
+      // Continuous spawning
+      if (G.enemiesSpawned < G.enemyQuota) {
+        G.spawnTimer -= dt;
+        if (G.spawnTimer <= 0) {
+          spawnSquad();
+          G.spawnTimer = G.spawnInterval;
+        }
+      }
+
+      // Safety: force-clear if stuck way past timeout
+      if (G.stageTime > G.stageMaxTime * 1.8 && G.enemies.length > 0) {
+        for (const e of G.enemies) explode(e.x, e.y, e.def.color, 6);
+        G.enemies = [];
+      }
+
+      // Stage end check
+      const quotaDone = G.enemiesSpawned >= G.enemyQuota;
+      const timedOut = G.stageTime >= G.stageMaxTime;
+      const cleared = G.enemies.length === 0;
+      if ((quotaDone || timedOut) && cleared) {
+        G.waveEndTimer += dt;
+        if (G.waveEndTimer > 1.2) nextWave();
+      } else {
+        G.waveEndTimer = 0;
+      }
+    } else if (G.enemies.length === 0) {
+      // Fallback for edge cases
+      G.waveEndTimer += dt;
+      if (G.waveEndTimer > 1.1) nextWave();
+    } else {
+      G.waveEndTimer = 0;
     }
-  } else if (G.enemies.length === 0 && !G.boss && !G.pendingGameOver) {
-    G.waveEndTimer += dt;
-    if (G.waveEndTimer > 1.1) nextWave();
-  } else {
-    G.waveEndTimer = 0;
   }
 }
 
@@ -1673,7 +1715,6 @@ function nextWave() {
   if (G.wave >= 5) unlockAch("wave_5");
   if (G.wave >= 10) unlockAch("wave_10");
   addScore(bonus, W / 2, H / 2 - 40, "#4dd2ff");
-  if (G.wave % 5 !== 4) spawnPowerup(RR(W * 0.2, W * 0.8), RR(200, 380));
   startWave(G.wave + 1);
 }
 
@@ -2061,13 +2102,53 @@ function updateEnemies(dt) {
 
   for (let i = G.enemies.length - 1; i >= 0; i--) {
     const e = G.enemies[i];
+
+    // Remove flying enemies that exit screen
+    if (e.state === "flying" && (e.y > H + 120 || e.x < -80 || e.x > W + 80)) {
+      G.enemies.splice(i, 1);
+      continue;
+    }
+
     if (e.hitFlash > 0) e.hitFlash -= dt;
     e.stateTimer += dt;
 
-    if (e.state !== "entering" && (e.y > H + 200 || e.x < -200 || e.x > W + 200)) {
+    // Safety net for non-flying off-screen enemies
+    if (e.state !== "entering" && e.state !== "flying" &&
+        (e.y > H + 200 || e.x < -200 || e.x > W + 200)) {
       e.state = "formation";
       e.stateTimer = 0;
       e.x = e.slotX; e.y = e.slotY; e.angle = Math.PI / 2;
+    }
+
+    if (e.state === "flying") {
+      if (e.wp >= e.path.length) {
+        G.enemies.splice(i, 1);
+        continue;
+      }
+      const wp = e.path[e.wp];
+      const dx = wp.x - e.x, dy = wp.y - e.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const facing = Math.cos(e.angle) * dx + Math.sin(e.angle) * dy;
+      if (dist < 40 || facing < 0) {
+        e.wp++;
+        if (e.wp >= e.path.length) {
+          G.enemies.splice(i, 1);
+          continue;
+        }
+      }
+      steer(e, e.path[e.wp], e.diveSpeed, 6.0, dt);
+
+      if (e.ability !== "kamikaze") {
+        e.fireTimer -= dt;
+        if (e.fireTimer <= 0 && e.y > 40 && e.y < H - 90) {
+          e.fireTimer = RR(0.8, 1.8);
+          if (e.ability === "sniper")      fireAtNearestPlayer(e.x, e.y, 255 + G.wave * 7);
+          else if (e.ability === "spread") fireSpreadFrom(e, 3, 0.22, 205);
+          else if (e.ability === "split")  fireAtNearestPlayer(e.x, e.y, 200);
+          else if (e.ability === "mine")   spawnMine(e.x, e.y + 18);
+        }
+      }
+      continue;
     }
 
     if (e.state === "entering") {
@@ -2197,7 +2278,7 @@ function steer(e, target, speed, turnRate, dt) {
 function launchDives() {
   const candidates = G.enemies.filter(e => e.state === "formation");
   if (!candidates.length) return;
-  let count = clamp(1 + Math.floor(G.wave / 2), 1, 4);
+  let count = clamp(1 + Math.floor(G.wave / 3), 1, 3);
   count = Math.min(count, candidates.length);
 
   for (let k = 0; k < count; k++) {
@@ -2294,7 +2375,7 @@ function damageEnemy(e, dmg) {
     popup(e.x, e.y + 16, "SPLIT!", "#ffd166");
   }
 
-  const dropChance = e.row === 0 ? 0.28 : 0.07;
+  const dropChance = 0.15;
   if (R() < dropChance) spawnPowerup(e.x, e.y);
 
   return true;
@@ -2950,7 +3031,6 @@ function render() {
   drawBanner();
   drawBossDefeatBanner();
   drawBossWarning();
-  drawAchBanner();
 
   if (G.flash > 0) {
     ctx.fillStyle = `rgba(200,240,255,${G.flash * 0.55})`;
@@ -3752,7 +3832,6 @@ function drawHUD() {
   ctx.fillStyle = "#e8f0ff";
   ctx.fillText(String(G.score).padStart(7, "0"), 14, 34);
 
-  // Persistent achievement counter
   if (G.state === "playing" || G.state === "paused") {
     const achCount = Object.keys(loadAch()).length;
     ctx.textAlign = "left";
@@ -3769,16 +3848,25 @@ function drawHUD() {
   ctx.fillStyle = (ZONES[G.zone] || ZONES[0]).accent;
   ctx.fillText(String(G.wave), W - 14, 50);
 
+  // Stage progress bar (194x-style)
+  if (G.state === "playing" && G.stageActive && !G.boss) {
+    const pct = clamp(G.enemiesSpawned / Math.max(1, G.enemyQuota), 0, 1);
+    ctx.fillStyle = "rgba(255,255,255,.12)";
+    ctx.fillRect(W - 94, 56, 80, 4);
+    ctx.fillStyle = (ZONES[G.zone] || ZONES[0]).accent;
+    ctx.fillRect(W - 94, 56, 80 * pct, 4);
+  }
+
   if (G.dailyLabel) {
     ctx.font = "bold 9px ui-monospace, monospace";
     ctx.fillStyle = "#ffd166";
-    ctx.fillText(G.dailyLabel, W - 14, 66);
+    ctx.fillText(G.dailyLabel, W - 14, 68);
   }
 
   if (G.state === "playing") {
     ctx.font = "bold 9px ui-monospace, monospace";
     ctx.fillStyle = (ZONES[G.zone] || ZONES[0]).accent;
-    ctx.fillText((ZONES[G.zone] || ZONES[0]).name, W - 14, 78);
+    ctx.fillText((ZONES[G.zone] || ZONES[0]).name, W - 14, 80);
   }
 
   if (G.combo > 0) {
@@ -3847,8 +3935,6 @@ function drawHUD() {
   const p0 = G.players[0];
   if (p0) {
     const bars = [];
-    if (p0.twin > 0)  bars.push({ label: "TWIN",  v: p0.twin,  c: "#4dd2ff", max: 24 });
-    if (p0.rapid > 0) bars.push({ label: "RAPID", v: p0.rapid, c: "#7c5cff", max: 24 });
     if (p0.rear > 0)  bars.push({ label: "REAR",  v: p0.rear,  c: "#ff9f4d", max: 24 });
     bars.forEach((b, i) => {
       const y = H - 16 - i * 16;
@@ -3932,88 +4018,6 @@ function drawBossWarning() {
   ctx.fillText(b.type.name + "  ，  INCOMING", W / 2, H / 2 + 30);
   ctx.globalAlpha = 1;
   ctx.textBaseline = "alphabetic";
-}
-
-/* ---------- Canvas achievement banner ---------- */
-function drawAchBanner() {
-  if (!G.achBanner) return;
-  const b = G.achBanner;
-  const t = b.timeLeft;
-  const max = b.max;
-  const elapsed = max - t;
-
-  let slideX = 0;
-  let alpha = 1;
-  if (elapsed < 0.5) {
-    const u = elapsed / 0.5;
-    const ease = 1 - Math.pow(1 - u, 3);
-    slideX = (1 - ease) * 420;
-    alpha = ease;
-  } else if (t < 0.5) {
-    const u = 1 - t / 0.5;
-    const ease = u * u;
-    slideX = ease * 420;
-    alpha = 1 - ease;
-  }
-
-  const w = 300;
-  const h = 62;
-  const x = (W - w) / 2 + slideX;
-  const y = 96;
-
-  ctx.globalAlpha = alpha;
-
-  const grad = ctx.createLinearGradient(x, y, x + w, y + h);
-  grad.addColorStop(0, "rgba(30,42,64,.97)");
-  grad.addColorStop(1, "rgba(8,12,24,.97)");
-  ctx.fillStyle = grad;
-  rrect(x, y, w, h, 10);
-  ctx.fill();
-
-  ctx.strokeStyle = "rgba(255,209,102,.7)";
-  ctx.lineWidth = 1.5;
-  rrect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, 10);
-  ctx.stroke();
-
-  ctx.fillStyle = "#ffd166";
-  ctx.fillRect(x, y + 6, 5, h - 12);
-
-  drawStarIcon(x + 34, y + h / 2, 14, "#ffd166");
-
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.font = "bold 8px ui-monospace, monospace";
-  ctx.fillStyle = "#ffd166";
-  ctx.fillText("ACHIEVEMENT UNLOCKED", x + 60, y + 18);
-
-  ctx.font = "bold 14px ui-monospace, monospace";
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(b.name, x + 60, y + 34);
-
-  ctx.font = "bold 9px ui-monospace, monospace";
-  ctx.fillStyle = "#b0bde0";
-  ctx.fillText(b.desc, x + 60, y + 49);
-
-  ctx.globalAlpha = 1;
-  ctx.textBaseline = "alphabetic";
-}
-
-function drawStarIcon(cx, cy, r, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  for (let i = 0; i < 5; i++) {
-    const a1 = -Math.PI / 2 + i * (TAU / 5);
-    const a2 = a1 + TAU / 10;
-    const x1 = cx + Math.cos(a1) * r;
-    const y1 = cy + Math.sin(a1) * r;
-    const x2 = cx + Math.cos(a2) * r * 0.42;
-    const y2 = cy + Math.sin(a2) * r * 0.42;
-    if (i === 0) ctx.moveTo(x1, y1);
-    else ctx.lineTo(x1, y1);
-    ctx.lineTo(x2, y2);
-  }
-  ctx.closePath();
-  ctx.fill();
 }
 
 /* ============================================================
