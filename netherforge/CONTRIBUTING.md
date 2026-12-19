@@ -95,16 +95,17 @@ npm audit
 
 ## Testing expectations
 
-| Change area                                   | Add/update                                                                |
-| --------------------------------------------- | ------------------------------------------------------------------------- |
-| Math, clock, storage helpers                  | `tests/core.test.ts`                                                      |
-| Settings defaults/clamping/sanitising         | `tests/settings.test.ts`                                                  |
-| Names, leaderboard validation/ranking         | `tests/highscores.test.ts`                                                |
-| Combo, multiplier, bonus bank, cash-out       | `tests/scoring.test.ts`                                                   |
-| Collisions, flippers, rotors, physics events  | `tests/physics.test.ts`                                                   |
-| Keyboard/gamepad edges, deadzone, capture, UI | `tests/input.test.ts`                                                     |
-| Rules, modes, saves, balance, determinism     | `tests/session.test.ts`                                                   |
-| UI flows, persistence, layout, boot           | `scripts/smoke.mjs` (extend only when the browser flow genuinely changes) |
+| Change area                                     | Add/update                                                                |
+| ----------------------------------------------- | ------------------------------------------------------------------------- |
+| Math, clock, storage helpers                    | `tests/core.test.ts`                                                      |
+| Settings defaults/clamping/sanitising           | `tests/settings.test.ts`                                                  |
+| Names, leaderboard validation/ranking           | `tests/highscores.test.ts`                                                |
+| Combo, multiplier, bonus bank, cash-out         | `tests/scoring.test.ts`                                                   |
+| Collisions, flippers, rotors, physics events    | `tests/physics.test.ts`                                                   |
+| Table symmetry, bumper gaps, imp patrol bounds  | `tests/table.test.ts`                                                     |
+| Keyboard/gamepad edges, deadzone, capture, UI   | `tests/input.test.ts`                                                     |
+| Rules, modes, saves, imps, balance, determinism | `tests/session.test.ts`                                                   |
+| UI flows, persistence, layout, boot             | `scripts/smoke.mjs` (extend only when the browser flow genuinely changes) |
 
 Guidelines:
 

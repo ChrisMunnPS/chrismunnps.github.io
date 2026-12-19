@@ -25,7 +25,7 @@ You can expect an acknowledgement within a few days, an assessment of severity a
 
 ### In scope
 
-| Asset / surface                | Risk considered                                                                             | Mitigation in 1.0.0                                                                                       |
+| Asset / surface                | Risk considered                                                                             | Mitigation (current release)                                                                              |
 | ------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `localStorage` settings        | Hand-edited or corrupted JSON, wrong types, huge payloads, prototype-pollution keys         | `readJson` 64 KiB cap + `sanitizeSettings` allow-list, type checks, finite clamps, fresh object           |
 | `localStorage` high scores     | Forged/corrupt entries, markup or control characters in names, bloated lists                | `validateHighScores` inspects at most 20 raw rows, validates fields, `sanitizeName`, top-10 cap           |
@@ -85,6 +85,7 @@ Why each choice exists:
 - `sanitizeSavedRun(raw)` requires `version === 1`, a finite non-negative score, integer `ballsLeft` 1–9, integer `cycle` 1–999 and three boolean arrays of length 3. Optional counters are clamped (`cinderCharges` 0–2, `bossDefeats` 0–9999, `bestCombo` 0–99999, `bonusBank` 0–9,999,999). Anything invalid returns `null`. On resume, any fully lit bank is relit so a crafted save cannot leave the game stuck.
 - `validateHighScores(raw)` requires an array, inspects at most the first 20 raw rows, drops invalid entries, floors non-negative finite scores, sanitises names, normalises dates to `YYYY-MM-DD`, sorts by score then date and keeps the top 10.
 - Storage keys are namespaced and versioned: `netherforge.settings.v1`, `netherforge.highscores.v1`, `netherforge.savedrun.v1`.
+- **Roaming imps are simulation-only.** Imp activity (positions, timers, banished/fled flags) is derived from fixed table definitions and live play; it is never stored, so no crafted `localStorage` payload can inject imps, positions or bounties. The renderer only reads validated snapshots (`CreatureKind` is a closed two-value union from `MAIN_TABLE.creatures`).
 - Clearing a suspended run writes JSON `null` rather than relying on `removeItem`, so a stale value cannot be resurrected by an older writer.
 
 ### Input handling
@@ -97,7 +98,7 @@ Why each choice exists:
 
 - **Runtime dependencies: none.** Everything shipped to the browser is first-party source compiled by Vite.
 - **Dev dependencies only:** TypeScript, Vite, Vitest + v8 coverage, ESLint + typescript-eslint, Prettier, `playwright-core`, `@types/node`. They are not part of `dist/`.
-- `package-lock.json` is committed so installs are reproducible (`npm ci`). `npm audit` reported zero known vulnerabilities at the 1.0.0, 1.0.1 and 1.0.2 releases; re-run it on every dependency update.
+- `package-lock.json` is committed so installs are reproducible (`npm ci`). `npm audit` reported zero known vulnerabilities at the 1.0.0, 1.0.1, 1.0.2 and 1.1.0 releases; re-run it on every dependency update.
 - The smoke test uses the locally installed Edge/Chrome through `playwright-core`; no browser binaries or remote content are downloaded at test time.
 - Build output is static and self-contained: a single `dist/index.html` with the JS entry and CSS inlined and a CSP script hash added by `singleFileBuild()` in `vite.config.ts`; no `assets/` directory, no source maps in production (`sourcemap: false`), no `.env` files or secrets. The plugin fails the build if extra assets or unexpected tags would be left behind, and it escapes any `</script` sequence in the JS before inlining.
 
@@ -125,7 +126,7 @@ Notes:
 
 - Drop `X-Frame-Options` only if you prefer `frame-ancestors` alone; keeping both is harmless for current browsers.
 - If you leave the meta tag in place as well, the browser enforces the intersection of the two policies. Making `connect-src 'self'` stricter on the server is compatible with production because there are no runtime WebSocket/fetch calls. Keep any `script-src` in the header at least as permissive as the meta hash, or omit `script-src` by sending only `frame-ancestors 'none'` in the header.
-- Serve the single `dist/index.html` with `no-cache` or a short max-age so updates are picked up; there are no separate hashed assets to cache. Enabling gzip or Brotli is worthwhile: the file is about 208 kB raw and about 61 kB gzipped.
+- Serve the single `dist/index.html` with `no-cache` or a short max-age so updates are picked up; there are no separate hashed assets to cache. Enabling gzip or Brotli is worthwhile: at the 1.1.0 release the file is about 219 kB raw and about 64 kB gzipped.
 - Do not add `unsafe-eval` or weaken `script-src` to make tooling work on production; keep tooling on the local dev server.
 
 ## Security testing and verification

@@ -154,6 +154,7 @@ export const BONUS_TABLE: TableDefinition = {
   returnSpawn: null,
   multiballSpawns: [],
   hiddenCache: null,
+  creatures: [],
   bonusTime: 22,
   theme: {
     bgTop: '#03111c',

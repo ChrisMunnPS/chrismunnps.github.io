@@ -8,19 +8,21 @@ Everything is original and self-contained: the art is drawn procedurally on a 2D
 - **Platform:** modern desktop browsers (keyboard or standard-mapped controller); responsive cabinet layout scales down to phones for menu/HUD use
 - **Stack:** TypeScript, HTML5 Canvas 2D, Web Audio, DOM overlays, Vite
 - **Runtime dependencies:** none
-- **Version:** 1.0.2
+- **Version:** 1.1.0
 
 ## Features
 
 - **Full arcade run** — three balls, three main banks, a 22-second bonus stage, a recurring boss, endless difficulty cycles and a local top-10 leaderboard.
-- **Three-storey main table** — launch orbit and boss altar at the top, Wraith Rotor / Eclipse Seals / Warp Conduit / Maw Kicker in the middle, Pyre Bumpers / Cinder Bank / slingshots / flippers below. A camera smoothly follows the lowest ball.
+- **Three-storey main table** - launch orbit and boss altar at the top, Wraith Rotor / Eclipse Seals / Warp Conduit / Maw Kicker in the middle, Pyre Bumpers / Cinder Bank / slingshots / flippers below. The lower playfield is mirrored about the centre line (x = 227) with equal left/right and inter-bumper gaps. A camera smoothly follows the lowest ball.
+- **Roaming imps** - original demon-like creatures wake during play: the **Pyre Imp** (1,500) patrols the lower playfield and the **Veil Imp** (2,500) patrols the upper-middle playfield. Strike one with the ball to banish it for combo-scored points and bonus bank, or watch it vanish when its 12-second timer runs out. They are drawn procedurally (blazing horned grin vs. tattered cyclops hood) with their own spawn, banish and flee effects.
 - **Bonus stage: The Null Vault** — its own arena, ball, music, bumpers, slings, recharging Soul Shards and bonus timer.
 - **Boss encounters** — light all three Hollow Sigils to summon The Hollow Star. Each cycle adds hit points, trims its timer and accelerates the table.
 - **Forge Multiball** — complete the Cinder Bank three times to add two extra balls (hard cap of five balls).
 - **Score depth** — 2.6-second hit combos, x1–x10 multiplier, end-of-ball bonus bank, 15,000-point skill shot, 25,000-point hidden cache.
-- **Custom physics engine** — deterministic 240 Hz fixed-step simulation, circle/capsule/segment collisions, swept speed clamping against tunnelling, kinematic flippers, rotors, bumpers, slingshots, spring kickers and one-way sensor ramps.
+- **Custom physics engine** - deterministic 240 Hz fixed-step simulation, circle/capsule/segment collisions, swept speed clamping against tunnelling, kinematic flippers, rotors, bumpers, slingshots, spring kickers and one-way sensor ramps.
+- **Anti-stall tuning** - Pyre Bumper crown hits get a deterministic sideways escape bias, rapid slingshot volleys fatigue after four kicks so the ball can no longer ping-pong forever between slings, and stuck-ball detection adds a small rescue kick.
 - **Keyboard + controller** — simultaneous input, analog trigger flipper strength, stick deadzone, remappable keyboard and controller bindings with conflict protection, live controller test monitor and capture cancellation.
-- **Original procedural audio** — seven original music cues (`menu`, `main`, `intense`, `boss`, `bonus`, `gameover`, silence) and 32 synthesised sound effects, unlocked only from a real user gesture.
+- **Original procedural audio** - seven original music cues (`menu`, `main`, `intense`, `boss`, `bonus`, `gameover`, silence) and 35 synthesised sound effects, unlocked only from a real user gesture.
 - **Persistence without a backend** — settings, high scores and a suspended run live in `localStorage`; every stored payload is sanitised before use.
 - **Accessibility** — reduced motion, high contrast, colour-blind patterns, reduced flashing, full keyboard/controller menus, visible focus, live status regions and no reliance on colour alone for objectives.
 - **Security-conscious build** — strict Content Security Policy, zero `innerHTML`, zero runtime dependencies and no network calls.
@@ -67,8 +69,9 @@ Gamepad tuning lives in **Settings → Pad**: left-stick deadzone (5–60%), tri
 3. **Chain combos.** Any scoring hit within 2.6 seconds extends the combo. Every third hit raises the multiplier, up to x10. The third hit in a chain already scores at the new multiplier.
 4. **Bank the bonus.** Every scoring hit on the main table adds one tenth of its base value (rounded to 10s) to the end-of-ball bonus bank. When a ball is lost, the bank is paid out at the current multiplier.
 5. **Mind the tilt meter.** Nudging shifts the ball but adds 0.85 (sideways) or 1.05 (forward) to the tilt meter, with a 0.24-second cooldown. At 2.0 you get one warning. At 3.0 the table tilts: during the 0.9-second grace period flippers, launch and nudging are disabled, then a main-table tilt loses the ball (ball save does not apply). A bonus-stage tilt ejects you early without losing a ball.
-6. **Find the cache.** A hidden alcove on the upper-left wall pays +25,000 once per ball.
-7. **Survive.** Launch, bonus return and multiball grant a ball-save window: a draining ball is returned to the plunger instead of being lost — but only **once per ball**. Losing the final ball ends the run. A positive score enters the local top 10 if there is room or it beats the lowest entry.
+6. **Banish imps.** Once a launched ball is in play, the first imp wakes after 3 seconds and another wakes every 6 seconds while one is dormant. Each imp lasts 12 seconds. Hit the **Pyre Imp** (lower playfield, 1,500) or **Veil Imp** (upper-middle, 2,500) with a free ball to banish it: its bounty is combo-scored and feeds the end-of-ball bonus bank. An imp that times out flees without scoring. Imps freeze while the ball waits on the plunger and clear when the ball is lost, the bonus stage starts or the run ends.
+7. **Find the cache.** A hidden alcove on the upper-left wall pays +25,000 once per ball.
+8. **Survive.** Launch, bonus return and multiball grant a ball-save window: a draining ball is returned to the plunger instead of being lost - but only **once per ball**. Losing the final ball ends the run. A positive score enters the local top 10 if there is room or it beats the lowest entry.
 
 Full rules, target values, timing windows and design rationale are in [GAME_DESIGN.md](GAME_DESIGN.md).
 
@@ -83,7 +86,7 @@ Full rules, target values, timing windows and design rationale are in [GAME_DESI
 | `npm run lint`          | ESLint over source, tests, configs and scripts                             |
 | `npm run format`        | Prettier write                                                             |
 | `npm run format:check`  | Prettier check                                                             |
-| `npm test`              | Vitest unit suite (153 tests in 7 files)                                   |
+| `npm test`              | Vitest unit suite (164 tests in 8 files)                                   |
 | `npm run test:watch`    | Vitest watch mode                                                          |
 | `npm run test:coverage` | Unit coverage report (text + HTML in `coverage/`)                          |
 | `npm run smoke`         | Build-dependent browser smoke test (see below)                             |
@@ -144,7 +147,7 @@ netherforge-pinball/
 │  ├─ audio/                  AudioEngine + original procedural tracks
 │  ├─ render/                 canvas Renderer, procedural table/entity art, art utils
 │  └─ ui/                     DOM UI screens, HUD, safe DOM helpers
-├─ tests/                     7 Vitest suites (153 tests)
+├─ tests/                     8 Vitest suites (164 tests)
 ├─ scripts/smoke.mjs          browser smoke test
 └─ dist/                      single-file production build output (generated, git-ignored)
 ```
@@ -154,13 +157,13 @@ Detailed module responsibilities and data flow are in [ARCHITECTURE.md](ARCHITEC
 ## Testing and quality gates
 
 ```bash
-npm run verify       # typecheck + lint + 153 unit tests + production build
+npm run verify       # typecheck + lint + 164 unit tests + production build
 npm run build && npm run smoke
 npm audit            # 0 vulnerabilities at release
 ```
 
-- **Unit suites:** `core` (math, fixed-step clock, spline sampling), `settings` (defaults, clamping, corrupted storage, prototype-pollution payloads), `highscores` (name sanitising, validation, ranking, persistence), `scoring` (combo, multiplier, bonus bank, cash-out), `physics` (tunnelling, collisions, flippers, rotors, events), `input` (keyboard edges, trigger curves, deadzones, remapping, capture regressions, hot-plug, controller names), `session` (launch/skill shot, cache, banks, multiball, bonus, boss, cycles, tilt, ball save, save/continue, sanitisation, determinism and a two-minute seeded autoplay soak).
-- **Unit coverage highlights:** pure rules and simulation are well covered (`Scoring` 100%, `highScores` 100%, `TableRuntime` 98%, `Flipper` 95.7%, `World` 91.8%, `GameSession` 86.8% statements; 89.4% for `src/game`). Rendering, DOM UI and live audio are exercised by the browser smoke test rather than unit tests, so the headline all-`src` coverage figure is intentionally lower (about 29% statements at release).
+- **Unit suites:** `core` (math, fixed-step clock, spline sampling), `settings` (defaults, clamping, corrupted storage, prototype-pollution payloads), `highscores` (name sanitising, validation, ranking, persistence), `scoring` (combo, multiplier, bonus bank, cash-out), `physics` (tunnelling, collisions, flippers, rotors, events, plus anti-stall regressions: Pyre crown drops, real-table sling-volley drains and sling fatigue), `table` (lower-table mirror symmetry, equal bumper gaps, imp patrol bounds), `input` (keyboard edges, trigger curves, deadzones, remapping, capture regressions, hot-plug, controller names) and `session` (launch/skill shot, cache, banks, multiball, bonus, boss, cycles, tilt, ball save, roaming imps, save/continue, sanitisation, determinism and a two-minute seeded autoplay soak).
+- **Unit coverage highlights:** pure rules and simulation are well covered (`highScores` 100%, `TableRuntime` 98%, `Flipper` 95.7%, `GameSession` 93.6%, `World` 92.6% statements; `src/game` 94.7% and `src/physics` 93.7% statements). Rendering, DOM UI and live audio are exercised by the browser smoke test rather than unit tests, so the headline all-`src` coverage figure is intentionally lower (about 31% statements at release).
 - **Smoke suite:** the 17-step production-build browser test described above, including layout checks across six viewport sizes, direct `file://` standalone and root-entry launches, and a zero-error console/page/request assertion.
 
 ## Browser support
@@ -168,7 +171,7 @@ npm audit            # 0 vulnerabilities at release
 - Chromium-based browsers (Edge, Chrome, Chromium), Firefox and Safari are supported targets for the technologies used (Canvas 2D, Web Audio, DOM). Release verification was run on Microsoft Edge (Chromium).
 - Web Audio is required for sound; if it is unavailable the game continues silently.
 - A connected controller must expose the W3C **standard** gamepad mapping for the default button indices. Both analog triggers and digital trigger fallbacks are handled.
-- The cabinet has responsive breakpoints for tablet and phone widths. Gameplay requires a keyboard or controller and a landscape/portrait screen large enough for the playfield; touch controls are not part of 1.0.0.
+- The cabinet has responsive breakpoints for tablet and phone widths. Gameplay requires a keyboard or controller and a landscape/portrait screen large enough for the playfield; touch controls are not part of the 1.1.0 release.
 
 ## Deployment
 
@@ -180,9 +183,9 @@ All data is local to the browser profile; there is no backend, account system, t
 
 ## Roadmap
 
-**Shipped in 1.0.x:** the full NETHERFORGE table, The Null Vault bonus stage, The Hollow Star boss and cycle scaling, Forge Multiball, skill shot and hidden cache, combo/multiplier and end-of-ball bank scoring, ball save and tilt, keyboard and controller play with remapping and a live pad monitor, procedural art and audio, accessibility options, persistence, leaderboard, tests and documentation. Version 1.0.1 added a standalone single-file build (playable straight from disk) and fixed mid-size and compact layout issues; 1.0.2 makes the repository-root `index.html` forward to the built game when opened from disk.
+**Shipped through 1.1.0:** the full NETHERFORGE table, The Null Vault bonus stage, The Hollow Star boss and cycle scaling, Forge Multiball, skill shot and hidden cache, combo/multiplier and end-of-ball bank scoring, ball save and tilt, keyboard and controller play with remapping and a live pad monitor, procedural art and audio, accessibility options, persistence, leaderboard, tests and documentation. Version 1.0.1 added a standalone single-file build (playable straight from disk) and fixed mid-size and compact layout issues; 1.0.2 makes the repository-root `index.html` forward to the built game when opened from disk. Version 1.1.0 adds roaming Pyre and Veil Imps, mirrors the lower playfield about x = 227 with equal left/right and inter-bumper gaps, and fixes the perpetual Pyre Bumper and sling-volley bounce loops.
 
-**Planned / under consideration after 1.0.0** (not commitments and not in the current build):
+**Planned / under consideration after 1.1.0** (not commitments and not in the current build):
 
 - Touch-friendly on-screen flipper zones for phone play.
 - Additional tables or selectable Seeker rule sets.
@@ -190,7 +193,7 @@ All data is local to the browser profile; there is no backend, account system, t
 - Daily/local challenge seeds, per-track volume faders and more remappable hotkeys.
 - Achievement/stat tracking and score export/import.
 
-See [GAME_DESIGN.md §13](GAME_DESIGN.md#13-future-direction-post-100) for detail. Breaking and user-visible changes are tracked in [CHANGELOG.md](CHANGELOG.md).
+See [GAME_DESIGN.md §13](GAME_DESIGN.md#13-future-direction-post-110) for detail. Breaking and user-visible changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 
 ## Documentation
 

@@ -85,6 +85,11 @@ export class LeftHud {
   private readonly tiltState = h('span', { cls: 'chip', text: 'STEADY' });
   private readonly cache = h('span', { cls: 'chip', text: 'HIDDEN' });
   private readonly cacheWrap = h('div', { cls: 'hud-mini-row' });
+  private readonly creature = h('span', { cls: 'chip chip-muted', text: 'IN 3s' });
+  private readonly creatureWrap = h('div', { cls: 'hud-mini-row' }, [
+    h('span', { cls: 'chip chip-muted', text: 'IMPS' }),
+    this.creature,
+  ]);
 
   constructor() {
     this.root = h('div', { cls: 'hud hud-left' });
@@ -121,6 +126,7 @@ export class LeftHud {
         this.save,
         this.multiball,
         this.cacheWrap,
+        this.creatureWrap,
         h('div', { cls: 'hud-label-row tilt-label' }, [
           h('span', { cls: 'hud-label', text: 'TILT' }),
           this.tiltState,
@@ -158,6 +164,16 @@ export class LeftHud {
     this.multiball.className = `chip ${hud.isMultiball ? 'chip-gold' : 'chip-muted'}`;
     setText(this.cache, cacheText(hud));
     this.cache.className = `chip ${hud.cacheFound ? 'chip-gold' : 'chip-muted'}`;
+    const impsActive = hud.creatureCount > 0 && hud.mode === 'main' && hud.status === 'playing';
+    setText(
+      this.creature,
+      impsActive
+        ? `${hud.creatureCount} LOOSE`
+        : hud.mode === 'main' && hud.status === 'playing'
+          ? `IN ${Math.max(1, Math.ceil(hud.nextCreatureIn))}s`
+          : 'DORMANT',
+    );
+    this.creature.className = `chip ${impsActive ? 'chip-violet' : 'chip-muted'}`;
     setText(this.tiltState, statusText(hud));
     this.tiltState.className = `chip ${
       hud.tilted || hud.tiltFraction >= 0.66 ? 'chip-danger' : 'chip-muted'
@@ -341,6 +357,7 @@ export class CompactHud {
   private readonly status = h('span', { cls: 'compact-status', text: '' });
   private readonly save = h('span', { cls: 'compact-chip', text: '' });
   private readonly boss = h('span', { cls: 'compact-chip', text: '' });
+  private readonly imp = h('span', { cls: 'compact-chip', text: '' });
   private readonly comboFill = h('div', { cls: 'meter-fill combo-fill' });
   private readonly tiltFill = h('div', { cls: 'meter-fill tilt-fill' });
   private readonly chargeFill = h('div', { cls: 'meter-fill charge-fill' });
@@ -364,7 +381,7 @@ export class CompactHud {
     this.bottom = h('div', { cls: 'compact-bar compact-bottom' }, [
       h('div', { cls: 'compact-row' }, [this.pipsRoot, this.status]),
       this.chargeWrap,
-      h('div', { cls: 'compact-row chips' }, [this.save, this.boss, this.bonus]),
+      h('div', { cls: 'compact-row chips' }, [this.save, this.boss, this.imp, this.bonus]),
       h('div', { cls: 'meter combo-meter compact-combo' }, [this.comboFill]),
       h('div', { cls: 'meter tilt-meter compact-tilt' }, [this.tiltFill]),
     ]);
@@ -395,6 +412,9 @@ export class CompactHud {
     this.save.className = `compact-chip${hud.ballSaveSeconds > 0 ? ' chip-cyan' : ' hidden'}`;
     setText(this.boss, hud.boss.active ? `STAR ${Math.max(0, hud.boss.time).toFixed(0)}s` : '');
     this.boss.className = `compact-chip${hud.boss.active ? ' chip-danger' : ' hidden'}`;
+    const impActive = hud.creatureCount > 0 && hud.mode === 'main';
+    setText(this.imp, impActive ? `IMP x${hud.creatureCount}` : '');
+    this.imp.className = `compact-chip${impActive ? ' chip-violet' : ' hidden'}`;
     setText(this.bonus, '');
     this.bonus.className = 'compact-chip hidden';
     setWidth(this.comboFill, hud.comboTimerFraction);

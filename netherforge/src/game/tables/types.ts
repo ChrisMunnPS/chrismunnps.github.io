@@ -150,6 +150,30 @@ export interface CacheDef {
   points: number;
 }
 
+export type CreatureKind = 'pyre-imp' | 'veil-imp';
+
+/** A roaming imp that haunts one zone of the playfield. */
+export interface CreatureDef {
+  id: string;
+  kind: CreatureKind;
+  name: string;
+  /** Anchor of the patrol loop. */
+  x: number;
+  y: number;
+  /** Half-amplitude of the horizontal and vertical patrol movement. */
+  patrolX: number;
+  patrolY: number;
+  /** Patrol angular speed in radians per second. */
+  speed: number;
+  /** Touch radius in table units; the ball radius is added by the rules. */
+  radius: number;
+  points: number;
+  /** Seconds the imp stays on the table before slipping away. */
+  lifetime: number;
+  /** Patrol phase offset in radians. */
+  phase: number;
+}
+
 export interface TableTheme {
   bgTop: string;
   bgBottom: string;
@@ -186,6 +210,7 @@ export interface TableDefinition {
   returnSpawn: SpawnDef | null;
   multiballSpawns: SpawnDef[];
   hiddenCache: CacheDef | null;
+  creatures: CreatureDef[];
   bonusTime: number;
   theme: TableTheme;
 }

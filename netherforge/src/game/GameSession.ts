@@ -4,8 +4,16 @@ import { samplePath } from './path';
 import { Scoring } from './Scoring';
 import { TableRuntime } from './TableRuntime';
 import { BONUS_TABLE } from './tables/bonusTable';
-import { MAIN_TABLE } from './tables/mainTable';
-import type { RampDef, KickerDef, BankId, BossDef, TableDefinition } from './tables/types';
+import { MAIN_CENTER_X, MAIN_TABLE } from './tables/mainTable';
+import type {
+  RampDef,
+  KickerDef,
+  BankId,
+  BossDef,
+  CreatureDef,
+  CreatureKind,
+  TableDefinition,
+} from './tables/types';
 import type { CircleCollider } from '../physics/colliders';
 import type { PhysicsEvent } from '../physics/World';
 
@@ -67,6 +75,35 @@ export interface HudSnapshot {
   tilted: boolean;
   bossDefeats: number;
   bestCombo: number;
+  /** Number of imps currently roaming the main playfield. */
+  creatureCount: number;
+  /** Seconds until the next imp wakes (or retries when both are already loose). */
+  nextCreatureIn: number;
+}
+
+/** Read-only view of one imp, used by the renderer and HUD. */
+export interface CreatureSnapshot {
+  id: string;
+  kind: CreatureKind;
+  name: string;
+  x: number;
+  y: number;
+  radius: number;
+  points: number;
+  active: boolean;
+  age: number;
+  lifetime: number;
+  timeLeft: number;
+  phase: number;
+}
+
+interface CreatureRuntime {
+  def: CreatureDef;
+  active: boolean;
+  age: number;
+  x: number;
+  y: number;
+  timeLeft: number;
 }
 
 type TimerBanks = 'cinder' | 'sigils';
@@ -78,6 +115,23 @@ const TILT_DRAIN_DELAY = 0.9;
 const BALL_SAVE_ON_LAUNCH = 8;
 const MAX_MULTIBALL_BALLS = 5;
 const DEFAULT_BALLS = 3;
+const CREATURE_FIRST_SPAWN = 3;
+const CREATURE_SPAWN_INTERVAL = 6;
+const CREATURE_ALL_ACTIVE_RETRY = 1.25;
+
+/** Deterministic patrol position of an imp at a given age in seconds. */
+export function creaturePosition(def: CreatureDef, age: number): { x: number; y: number } {
+  const a = def.phase + age * def.speed;
+  return {
+    x: def.x + Math.sin(a) * def.patrolX,
+    y: def.y + Math.cos(a * 1.37) * def.patrolY,
+  };
+}
+
+/** Signature colour for each imp species (also used for bursts and popups). */
+export function creatureColor(kind: CreatureKind): string {
+  return kind === 'pyre-imp' ? '#ff7a2e' : '#b06bff';
+}
 
 function maxComboHitsForBank(bank: MainBank): number {
   return bank === 'sigils' ? 3 : bank === 'seals' ? 3 : 3;
@@ -177,6 +231,10 @@ export class GameSession {
   /** One drain-save per ball; a saved ball relaunches without a fresh save. */
   private ballSaveAvailable = true;
   private bonusRecharges: { id: string; timer: number }[] = [];
+  private creatureStates: CreatureRuntime[] = [];
+  private creatureSpawnTimer = CREATURE_FIRST_SPAWN;
+  private nextCreatureIndex = 0;
+  private creatureBannerShown = false;
 
   constructor() {
     this.resetSessionState();
@@ -328,6 +386,52 @@ export class GameSession {
     this.tiltDrainTimer = 0;
     this.nudgeCooldown = 0;
     this.ballSaveAvailable = true;
+    this.resetCreatures();
+  }
+
+  private resetCreatures(): void {
+    this.creatureStates = MAIN_TABLE.creatures.map((def) => ({
+      def,
+      active: false,
+      age: 0,
+      x: def.x,
+      y: def.y,
+      timeLeft: 0,
+    }));
+    this.creatureSpawnTimer = CREATURE_FIRST_SPAWN;
+    this.nextCreatureIndex = 0;
+    this.creatureBannerShown = false;
+  }
+
+  /** Despawns every imp without scoring and restarts the awakening timer. */
+  private clearCreatures(): void {
+    for (const c of this.creatureStates) {
+      c.active = false;
+      c.age = 0;
+      c.timeLeft = 0;
+      c.x = c.def.x;
+      c.y = c.def.y;
+    }
+    this.creatureSpawnTimer = CREATURE_FIRST_SPAWN;
+    this.nextCreatureIndex = 0;
+  }
+
+  /** Current imp states (inactive entries stay at their anchor for stable HUD counts). */
+  getCreatureSnapshots(): CreatureSnapshot[] {
+    return this.creatureStates.map((c) => ({
+      id: c.def.id,
+      kind: c.def.kind,
+      name: c.def.name,
+      x: c.x,
+      y: c.y,
+      radius: c.def.radius,
+      points: c.def.points,
+      active: c.active,
+      age: c.age,
+      lifetime: c.def.lifetime,
+      timeLeft: c.timeLeft,
+      phase: c.def.phase,
+    }));
   }
 
   private enterIdle(): void {
@@ -475,6 +579,8 @@ export class GameSession {
       tilted: this.tilted,
       bossDefeats: this.boss.defeatCount,
       bestCombo: this.scoring.bestCombo,
+      creatureCount: this.creatureStates.filter((c) => c.active).length,
+      nextCreatureIn: this.creatureSpawnTimer,
     };
   }
 
@@ -568,6 +674,7 @@ export class GameSession {
     }
 
     this.updateSpecialBalls(table, dt);
+    this.updateCreatures(dt);
     table.world.step(table.balls, dt);
     const physicsEvents = table.world.drainEvents();
     for (const event of physicsEvents) {
@@ -577,6 +684,8 @@ export class GameSession {
     if (this.status !== 'playing' || this.mode !== 'main') return;
 
     this.checkMainSensors();
+    if (this.status !== 'playing' || this.mode !== 'main') return;
+    this.resolveCreatureContacts();
     if (this.status !== 'playing' || this.mode !== 'main') return;
     this.updateStuckBalls(table, dt);
   }
@@ -763,6 +872,116 @@ export class GameSession {
     return MAIN_TABLE.theme.accent;
   }
 
+  // ------------------------------------------------------------------ imps
+
+  /** True while at least one ball is actually in play (not parked in the launch lane). */
+  private hasBallInPlay(): boolean {
+    const launch = MAIN_TABLE.launch;
+    return this.main.balls.some((b) => {
+      if (b.drained) return false;
+      if (b.state !== 'free' || !launch) return true;
+      const restingInLane =
+        b.x >= launch.laneMinX - 2 && b.x <= launch.laneMaxX + 2 && b.y > 1690 && b.speed < 80;
+      return !restingInLane;
+    });
+  }
+
+  /**
+   * Wakes and moves imps while a ball is in play. Their timer is frozen while
+   * the ball waits on the plunger, so every ball gets the same opening beat.
+   */
+  private updateCreatures(dt: number): void {
+    if (this.tilted || this.mode !== 'main' || !this.hasBallInPlay()) return;
+    for (const c of this.creatureStates) {
+      if (!c.active) continue;
+      c.age += dt;
+      c.timeLeft = Math.max(0, c.def.lifetime - c.age);
+      if (c.age >= c.def.lifetime) {
+        this.fleeCreature(c);
+        continue;
+      }
+      const pos = creaturePosition(c.def, c.age);
+      c.x = pos.x;
+      c.y = pos.y;
+    }
+    this.creatureSpawnTimer = Math.max(0, this.creatureSpawnTimer - dt);
+    if (this.creatureSpawnTimer <= 0) this.spawnCreature();
+  }
+
+  private spawnCreature(): void {
+    const total = this.creatureStates.length;
+    for (let i = 0; i < total; i += 1) {
+      const idx = (this.nextCreatureIndex + i) % total;
+      const c = this.creatureStates[idx];
+      if (!c || c.active) continue;
+      c.active = true;
+      c.age = 0;
+      c.timeLeft = c.def.lifetime;
+      const pos = creaturePosition(c.def, 0);
+      c.x = pos.x;
+      c.y = pos.y;
+      this.nextCreatureIndex = (idx + 1) % total;
+      this.creatureSpawnTimer = CREATURE_SPAWN_INTERVAL;
+      const color = creatureColor(c.def.kind);
+      this.emit({ type: 'sfx', name: 'creatureSpawn', intensity: 0.8 });
+      this.emit({ type: 'burst', x: c.x, y: c.y, color, count: 10, kind: 'smoke' });
+      this.emit({
+        type: 'popup',
+        x: c.x,
+        y: c.y - c.def.radius - 10,
+        text: `${c.def.name} WAKES`,
+        color,
+      });
+      this.emit({ type: 'shake', amount: 2 });
+      if (!this.creatureBannerShown) {
+        this.creatureBannerShown = true;
+        this.emit({
+          type: 'banner',
+          title: 'IMPS STIR',
+          subtitle: `Strike ${c.def.name} with the ball for bonus points`,
+          tone: 'violet',
+        });
+      }
+      return;
+    }
+    this.creatureSpawnTimer = CREATURE_ALL_ACTIVE_RETRY;
+  }
+
+  private fleeCreature(c: CreatureRuntime): void {
+    c.active = false;
+    c.age = 0;
+    c.timeLeft = 0;
+    const color = creatureColor(c.def.kind);
+    this.emit({ type: 'sfx', name: 'creatureFlee', intensity: 0.7 });
+    this.emit({ type: 'burst', x: c.x, y: c.y, color, count: 9, kind: 'smoke' });
+  }
+
+  /** A free ball touching an active imp banishes it and scores its bounty. */
+  private resolveCreatureContacts(): void {
+    for (const c of this.creatureStates) {
+      if (!c.active) continue;
+      for (const ball of this.main.balls) {
+        if (ball.state !== 'free' || ball.drained) continue;
+        if (distance(ball.x, ball.y, c.x, c.y) > c.def.radius + ball.radius) continue;
+        this.banishCreature(c);
+        break;
+      }
+    }
+  }
+
+  private banishCreature(c: CreatureRuntime): void {
+    const def = c.def;
+    const color = creatureColor(def.kind);
+    c.active = false;
+    c.timeLeft = 0;
+    this.award(def.points, def.name, c.x, c.y - def.radius - 10, color);
+    this.emit({ type: 'sfx', name: 'creatureBanish', intensity: 0.95 });
+    this.emit({ type: 'burst', x: c.x, y: c.y, color, count: 18, kind: 'shards' });
+    this.emit({ type: 'burst', x: c.x, y: c.y, color, count: 10, kind: 'ring' });
+    this.emit({ type: 'shake', amount: 5 });
+    this.emit({ type: 'flash', color, alpha: 0.1 });
+  }
+
   // ------------------------------------------------------------- main targets
 
   private handleMainTarget(colliderId: string): void {
@@ -803,7 +1022,7 @@ export class GameSession {
   private completeCinderBank(x: number, y: number): void {
     const color = MAIN_TABLE.theme.accent;
     this.cinderCharges = Math.min(3, this.cinderCharges + 1);
-    this.award(2500, 'CINDER BANK', 240, 1392, color);
+    this.award(2500, 'CINDER BANK', MAIN_CENTER_X, 1392, color);
     this.emit({ type: 'sfx', name: 'bankComplete', intensity: 0.9 });
     this.emit({ type: 'burst', x, y, color, count: 20, kind: 'ring' });
     this.emit({ type: 'flash', color, alpha: 0.16 });
@@ -826,14 +1045,14 @@ export class GameSession {
   }
 
   private completeSealsBank(x: number, y: number): void {
-    this.award(5000, 'ECLIPSE GATE', 225, 888, MAIN_TABLE.theme.secondary);
+    this.award(5000, 'ECLIPSE GATE', MAIN_CENTER_X, 888, MAIN_TABLE.theme.secondary);
     this.emit({ type: 'burst', x, y, color: MAIN_TABLE.theme.secondary, count: 28, kind: 'ring' });
     this.emit({ type: 'shake', amount: 10 });
     this.startBonus();
   }
 
   private completeSigilsBank(x: number, y: number): void {
-    this.award(7500, 'HOLLOW CONVOCATION', 225, 380, MAIN_TABLE.theme.primary);
+    this.award(7500, 'HOLLOW CONVOCATION', MAIN_CENTER_X, 380, MAIN_TABLE.theme.primary);
     this.emit({ type: 'burst', x, y, color: MAIN_TABLE.theme.primary, count: 26, kind: 'ring' });
     this.emit({ type: 'shake', amount: 10 });
     this.startBoss();
@@ -869,7 +1088,7 @@ export class GameSession {
     this.emit({ type: 'shake', amount: 14 });
     this.emit({
       type: 'burst',
-      x: 240,
+      x: MAIN_CENTER_X,
       y: 1390,
       color: MAIN_TABLE.theme.accent,
       count: 36,
@@ -1022,6 +1241,7 @@ export class GameSession {
     if (this.mode !== 'main' || this.status !== 'playing') return;
     this.releaseInputs();
     this.main.clearBalls();
+    this.clearCreatures();
     this.scoring.resetCombo();
     this.bonus.reset();
     this.bonus.applyDifficulty(this.cycle);
@@ -1067,6 +1287,7 @@ export class GameSession {
     this.mode = 'main';
     this.releaseInputs();
     this.resetTiltState();
+    this.clearCreatures();
     this.scoring.resetCombo();
     this.bankProgress.seals = [false, false, false];
     this.main.setTargetsInBank('seals', true);
@@ -1153,7 +1374,7 @@ export class GameSession {
     if (eob.points > 0) {
       this.emit({
         type: 'popup',
-        x: 240,
+        x: MAIN_CENTER_X,
         y: 1470,
         text: `END OF BALL BONUS x${eob.multiplier}`,
         points: eob.points,
@@ -1161,7 +1382,7 @@ export class GameSession {
       });
       this.emit({
         type: 'burst',
-        x: 240,
+        x: MAIN_CENTER_X,
         y: 1470,
         color: MAIN_TABLE.theme.accent,
         count: 18,
@@ -1207,6 +1428,7 @@ export class GameSession {
     this.status = 'gameover';
     this.main.clearBalls();
     this.bonus.clearBalls();
+    this.clearCreatures();
     this.releaseInputs();
     this.resetTiltState();
     this.emit({ type: 'sfx', name: 'gameOver', intensity: 1 });
@@ -1227,6 +1449,7 @@ export class GameSession {
     const ball = this.main.addBall(this.nextBallId++, x, y, 0, 0);
     ball.fromLaunch = false;
     this.ballSaveAvailable = true;
+    this.clearCreatures();
   }
 
   // -------------------------------------------------------------------- tilt

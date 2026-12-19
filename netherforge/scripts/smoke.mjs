@@ -661,7 +661,7 @@ try {
     const rootIssues = monitor(rootPage, 'root-file');
     await rootPage.goto(rootFileUrl, { waitUntil: 'load' });
     await rootPage.waitForFunction(
-      () => location.pathname.endsWith('/dist/index.html'),
+      () => window.location.pathname.endsWith('/dist/index.html'),
       undefined,
       {
         timeout: 5000,

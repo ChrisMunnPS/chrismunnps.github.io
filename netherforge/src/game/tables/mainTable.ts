@@ -1,13 +1,21 @@
 import type { TableDefinition } from './types';
 
 /**
- * NETHERFORGE main table — original layout, 480 x 1800 logical units.
+ * NETHERFORGE main table - original layout, 480 x 1800 logical units.
  *
- *  Upper playfield   y    0– 600 : launch orbit, Cherub Gears, Hollow Sigils, boss altar
- *  Middle playfield  y  600–1080 : Wraith Rotor, Eclipse Seals, mini flippers, Warp Conduit, Maw Kicker
- *  Lower playfield   y 1080–1800 : Pyre Bumpers, Cinder Bank, slingshots, main flippers, drain
- *  Launch lane       x  434–462  : holds the ball until the plunger fires
+ *  Upper playfield   y    0- 600 : launch orbit, Cherub Gears, Hollow Sigils, boss altar
+ *  Middle playfield  y  600-1080 : Wraith Rotor, Eclipse Seals, mini flippers, Warp Conduit, Maw Kicker
+ *  Lower playfield   y 1080-1800 : Pyre Bumpers, Cinder Bank, slingshots, main flippers, drain
+ *  Launch lane       x  434-462  : holds the ball until the plunger fires
+ *
+ * The playfield walls sit at x = 20 and x = 434, so the playfield centre line is
+ * x = 227. Every symmetric feature (bumpers, bank targets, slingshots, flippers,
+ * the rotor, altar and spawns) is mirrored about that line, keeping the left and
+ * right gaps equal.
  */
+export const MAIN_CENTER_X = 227;
+const mirrorX = (x: number): number => MAIN_CENTER_X * 2 - x;
+
 export const MAIN_TABLE: TableDefinition = {
   id: 'main',
   name: 'NETHERFORGE',
@@ -34,7 +42,7 @@ export const MAIN_TABLE: TableDefinition = {
     // Main playfield sides and lower funnel to the flippers
     { id: 'left-wall', ax: 20, ay: 200, bx: 20, by: 1548 },
     { id: 'left-funnel', ax: 20, ay: 1548, bx: 124, by: 1710 },
-    { id: 'right-funnel', ax: 434, ay: 1548, bx: 356, by: 1710 },
+    { id: 'right-funnel', ax: 434, ay: 1548, bx: mirrorX(124), by: 1710 },
     { id: 'right-wall', ax: 434, ay: 1548, bx: 434, by: 240, rail: true },
     // Inner canopy separating the launch lane from the playfield
     { id: 'canopy-1', ax: 434, ay: 240, bx: 431, by: 190, rail: true },
@@ -59,9 +67,9 @@ export const MAIN_TABLE: TableDefinition = {
     },
     {
       id: 'sling-right',
-      ax: 422,
+      ax: mirrorX(58),
       ay: 1538,
-      bx: 355,
+      bx: mirrorX(125),
       by: 1632,
       kick: 430,
       points: 100,
@@ -80,7 +88,7 @@ export const MAIN_TABLE: TableDefinition = {
     },
     {
       id: 'bumper-upper-right',
-      x: 365,
+      x: mirrorX(93),
       y: 238,
       r: 18,
       kick: 285,
@@ -88,11 +96,19 @@ export const MAIN_TABLE: TableDefinition = {
       label: 'CHERUB GEAR',
     },
     { id: 'bumper-low-left', x: 150, y: 1255, r: 22, kick: 305, points: 250, label: 'PYRE BUMPER' },
-    { id: 'bumper-low-mid', x: 240, y: 1195, r: 22, kick: 305, points: 250, label: 'PYRE BUMPER' },
+    {
+      id: 'bumper-low-mid',
+      x: MAIN_CENTER_X,
+      y: 1195,
+      r: 22,
+      kick: 305,
+      points: 250,
+      label: 'PYRE BUMPER',
+    },
     {
       id: 'bumper-low-right',
-      x: 330,
-      y: 1258,
+      x: mirrorX(150),
+      y: 1255,
       r: 22,
       kick: 305,
       points: 250,
@@ -114,7 +130,7 @@ export const MAIN_TABLE: TableDefinition = {
     },
     {
       id: 'cinder-1',
-      x: 240,
+      x: MAIN_CENTER_X,
       y: 1358,
       r: 12,
       bank: 'cinder',
@@ -125,7 +141,7 @@ export const MAIN_TABLE: TableDefinition = {
     },
     {
       id: 'cinder-2',
-      x: 340,
+      x: mirrorX(140),
       y: 1395,
       r: 12,
       bank: 'cinder',
@@ -147,7 +163,7 @@ export const MAIN_TABLE: TableDefinition = {
     },
     {
       id: 'seal-1',
-      x: 225,
+      x: MAIN_CENTER_X,
       y: 835,
       r: 12.5,
       bank: 'seals',
@@ -158,7 +174,7 @@ export const MAIN_TABLE: TableDefinition = {
     },
     {
       id: 'seal-2',
-      x: 358,
+      x: mirrorX(92),
       y: 900,
       r: 12.5,
       bank: 'seals',
@@ -180,7 +196,7 @@ export const MAIN_TABLE: TableDefinition = {
     },
     {
       id: 'sigil-1',
-      x: 225,
+      x: MAIN_CENTER_X,
       y: 468,
       r: 12.5,
       bank: 'sigils',
@@ -191,7 +207,7 @@ export const MAIN_TABLE: TableDefinition = {
     },
     {
       id: 'sigil-2',
-      x: 350,
+      x: mirrorX(100),
       y: 365,
       r: 12.5,
       bank: 'sigils',
@@ -238,7 +254,7 @@ export const MAIN_TABLE: TableDefinition = {
     {
       id: 'flipper-mini-right',
       side: 'right',
-      pivotX: 290,
+      pivotX: mirrorX(160),
       pivotY: 1010,
       length: 50,
       radius: 8,
@@ -250,7 +266,7 @@ export const MAIN_TABLE: TableDefinition = {
   rotors: [
     {
       id: 'rotor-wraith',
-      x: 225,
+      x: MAIN_CENTER_X,
       y: 700,
       armLength: 68,
       armRadius: 8,
@@ -299,7 +315,7 @@ export const MAIN_TABLE: TableDefinition = {
   boss: {
     id: 'boss-hollow-star',
     name: 'THE HOLLOW STAR',
-    x: 225,
+    x: MAIN_CENTER_X,
     y: 322,
     r: 28,
     motionX: 28,
@@ -325,12 +341,42 @@ export const MAIN_TABLE: TableDefinition = {
     skillY: 150,
   },
   spawn: { x: 448, y: 1733, vx: 0, vy: 0 },
-  returnSpawn: { x: 225, y: 1460, vx: 80, vy: -300 },
+  returnSpawn: { x: MAIN_CENTER_X, y: 1460, vx: 80, vy: -300 },
   multiballSpawns: [
-    { x: 200, y: 1480, vx: -160, vy: -320 },
-    { x: 280, y: 1480, vx: 160, vy: -320 },
+    { x: MAIN_CENTER_X - 40, y: 1480, vx: -160, vy: -320 },
+    { x: MAIN_CENTER_X + 40, y: 1480, vx: 160, vy: -320 },
   ],
   hiddenCache: { x: 50, y: 385, r: 25, points: 25000 },
+  creatures: [
+    {
+      id: 'imp-pyre',
+      kind: 'pyre-imp',
+      name: 'PYRE IMP',
+      x: MAIN_CENTER_X,
+      y: 1120,
+      patrolX: 112,
+      patrolY: 14,
+      speed: 1.15,
+      radius: 22,
+      points: 1500,
+      lifetime: 12,
+      phase: 0,
+    },
+    {
+      id: 'imp-veil',
+      kind: 'veil-imp',
+      name: 'VEIL IMP',
+      x: MAIN_CENTER_X,
+      y: 565,
+      patrolX: 118,
+      patrolY: 16,
+      speed: 0.9,
+      radius: 22,
+      points: 2500,
+      lifetime: 12,
+      phase: Math.PI / 2,
+    },
+  ],
   bonusTime: 0,
   theme: {
     bgTop: '#080316',

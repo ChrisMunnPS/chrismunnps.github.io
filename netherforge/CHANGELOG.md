@@ -8,6 +8,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 Nothing yet.
 
+## 1.1.0 - 2026-12-19
+
+### Added
+
+- **Roaming imps.** Two original demon-like creatures stir on the main table once a launched ball is in play: the **Pyre Imp** (1,500 points) patrols the lower playfield around y = 1120 and the **Veil Imp** (2,500 points) patrols the upper-middle playfield around y = 565. Each wakes three seconds after a ball enters play, then a new imp wakes every six seconds while one of the pair is dormant; each lasts 12 seconds before vanishing in smoke. Touch an imp with a free ball to banish it: it pays combo/multiplier-scored points, feeds the end-of-ball bonus bank, and triggers a shard burst, ring, flash, shake, popup and dedicated effects. A one-time `IMPS STIR` banner announces the first encounter. Imps do not count as physical colliders: the ball passes through them, so the physics cannot regress. They freeze while the ball waits at the plunger, despawn when a ball is lost, cleared on new game, save resume, bonus entry and game over, and are never written to saved runs.
+- **Original imp art and audio.** Both species are drawn procedurally with bat wings, spade-tipped tails, horned ember grins or tattered hoods with a single slit-pupiled eye, animated flight, a lifetime arc and spawn/escape fades. Three new synthesised effects (`creatureSpawn`, `creatureBanish`, `creatureFlee`) bring the SFX count to 35.
+- **Imp HUD feedback.** The HUD shows whether imps are loose (`IMPS LOOSE` / `IMP xN`) or a countdown to the next awakening (`IN Ns`), and the hint line explains how to banish them.
+- **Table symmetry tests.** `tests/table.test.ts` asserts that the walls, Pyre Bumpers, bank targets, slings, flippers (main and mini), rotor, boss altar, return spawn and multiball spawns mirror about x = 227, that the left/right and inter-bumper gaps are equal, and that imp patrol paths stay inside the playfield.
+
+### Fixed
+
+- **Perpetual bumper teetering is gone.** Near-vertical hits on a Pyre Bumper crown now receive a deterministic sideways bias (alternating for the centre bumper), walking the ball off the crown instead of letting it bounce on top forever.
+- **Repeated sling volleys can no longer lock the ball between slingshots.** After four rapid sling kicks inside 1.25 seconds, sling restitution drops to 0.14 and the kick is removed until the volley calms down; non-sling hits, flipper hits and rotor hits also clear the chain. A deterministic sweep of 7,200 starts now drains cleanly with no trapped trajectories.
+- **Lower table balance.** Playfield walls at x = 20 and x = 434 put the centre line at **x = 227**, and every symmetric feature is now placed about it: Pyre Bumpers at (150, 1255), (227, 1195) and (304, 1255) with equal 108-unit wall gaps and 33-unit neighbour gaps; Cinder Bank at x = 140 / 227 / 314; Eclipse Seals at x = 92 / 227 / 362; Hollow Sigils at x = 100 / 227 / 354; Cherub Gears at x = 93 / 361; slingshots at (58, 1538)-(125, 1632) and its mirror (396, 1538)-(329, 1632); mini flippers pivoted at x = 160 and 294; rotor, boss altar orbit, return spawn and multiball spawns centred on 227. Background art, glows, arches, rings and spawn popups follow the same centre line.
+
+### Changed
+
+- Version bumped to **1.1.0 "Imps" release**. Unit suite grows to **164 tests across 8 files**; README, GAME_DESIGN, ARCHITECTURE, SECURITY and in-game help text updated for imps, symmetry and anti-stall physics.
+
 ## 1.0.2 - 2026-12-18
 
 ### Fixed

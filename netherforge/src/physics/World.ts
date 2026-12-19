@@ -62,6 +62,12 @@ const MAX_SPEED = 2700;
 const AIR_DRAG_PER_SECOND = 0.04;
 const ROTOR_RESTITUTION = 0.58;
 const ROTOR_KICK = 70;
+/** A sling may volley a ball back and forth this many times before it goes dead. */
+const MAX_SLING_VOLLEY = 4;
+const SLING_VOLLEY_WINDOW = 1.25;
+const FATIGUED_SLING_RESTITUTION = 0.14;
+/** Sideways nudge for near-vertical bumper contacts so a ball cannot teeter on top forever. */
+const BUMPER_TOP_BIAS = 48;
 
 /** Interval between gameplay triggers for each special collider kind. */
 function hitInterval(kind: ColliderKind | 'rotor'): number {
@@ -103,6 +109,8 @@ export class World {
 
   readonly events: PhysicsEvent[] = [];
   private readonly rotorCooldowns = new Map<string, number>();
+  /** Tracks rapid back-and-forth sling volleys for each ball. */
+  private readonly slingChains = new Map<Ball, { streak: number; timer: number }>();
   private wallEventCooldown = 0;
 
   constructor(config: WorldConfig) {
@@ -167,6 +175,10 @@ export class World {
     for (const [key, cd] of this.rotorCooldowns) {
       if (cd > 0) this.rotorCooldowns.set(key, Math.max(0, cd - dt));
     }
+    for (const [ball, chain] of this.slingChains) {
+      chain.timer -= dt;
+      if (chain.timer <= 0 || ball.drained) this.slingChains.delete(ball);
+    }
   }
 
   private stepBall(ball: Ball, dt: number): void {
@@ -207,6 +219,12 @@ export class World {
   }
 
   private collideSegment(ball: Ball, collider: SegmentCollider): void {
+    const chain = this.slingChains.get(ball);
+    const exhausted =
+      collider.kind === 'sling' &&
+      chain !== undefined &&
+      chain.streak >= MAX_SLING_VOLLEY &&
+      chain.timer > 0;
     const hit = collideCapsule(
       ball,
       collider.ax,
@@ -214,7 +232,9 @@ export class World {
       collider.bx,
       collider.by,
       0,
-      collider.restitution,
+      collider.kind === 'sling' && exhausted
+        ? Math.min(collider.restitution, FATIGUED_SLING_RESTITUTION)
+        : collider.restitution,
       collider.friction,
       null,
     );
@@ -222,12 +242,15 @@ export class World {
 
     if (collider.kind === 'sling') {
       if (collider.cooldown <= 0) {
-        if (collider.kick > 0) {
+        const streak = (this.slingChains.get(ball)?.streak ?? 0) + 1;
+        this.slingChains.set(ball, { streak, timer: SLING_VOLLEY_WINDOW });
+        const driving = streak <= MAX_SLING_VOLLEY;
+        if (driving && collider.kick > 0) {
           ball.vx += hit.nx * collider.kick;
           ball.vy += hit.ny * collider.kick;
         }
         collider.cooldown = hitInterval('sling');
-        collider.flash = 1;
+        if (driving) collider.flash = 1;
         this.events.push({
           type: 'hit',
           colliderId: collider.id,
@@ -262,12 +285,19 @@ export class World {
     if (!hit) return;
 
     if (collider.kind === 'wall' || collider.kind === 'post') return;
+    this.slingChains.delete(ball);
     if (collider.cooldown > 0) return;
 
     if (collider.kind === 'bumper' || collider.kind === 'boss') {
       if (collider.kick > 0) {
         ball.vx += hit.nx * collider.kick;
         ball.vy += hit.ny * collider.kick;
+        // A near-vertical top hit would otherwise settle into a perpetual
+        // bounce on the bumper's crown. Add a deterministic sideways bias so
+        // every volley walks off the bumper and back into play.
+        if (Math.abs(hit.nx) < 0.12 && hit.ny < -0.9) {
+          ball.vx += this.topBias(collider, ball) * BUMPER_TOP_BIAS;
+        }
       }
     } else if (collider.kind === 'sling' && collider.kick > 0) {
       ball.vx += hit.nx * collider.kick;
@@ -305,6 +335,7 @@ export class World {
       { pivotX: flipper.pivotX, pivotY: flipper.pivotY, omega: flipper.angularVelocity },
     );
     if (!hit) return;
+    this.slingChains.delete(ball);
     flipper.touchedBall = true;
     ball.touchingFlipper = true;
     if (-hit.vn > 150 && flipper.hitSoundCooldown <= 0) {
@@ -338,6 +369,7 @@ export class World {
         { pivotX: rotor.x, pivotY: rotor.y, omega: rotor.angularSpeed },
       );
       if (!hit) continue;
+      this.slingChains.delete(ball);
 
       const key = `${rotor.id}#${arm}`;
       const cooldown = this.rotorCooldowns.get(key) ?? 0;
@@ -357,6 +389,18 @@ export class World {
         });
       }
     }
+  }
+
+  /**
+   * Sideways nudge for a crown hit: bumpers on the left flank throw right,
+   * bumpers on the right flank throw left, and the centre column alternates
+   * by ball id so every ball deterministically walks off the crown.
+   */
+  private topBias(collider: CircleCollider, ball: Ball): number {
+    const center = this.width / 2;
+    if (collider.x < center - 10) return 1;
+    if (collider.x > center + 10) return -1;
+    return ball.id % 2 === 0 ? 1 : -1;
   }
 
   private resolveBallCollisions(balls: Ball[]): void {

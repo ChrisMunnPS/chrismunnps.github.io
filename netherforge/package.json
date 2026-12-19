@@ -1,6 +1,6 @@
 {
   "name": "netherforge-pinball",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "private": true,
   "description": "NETHERFORGE: Rite of the Hollow Star — an original dark-fantasy / sci-fi arcade pinball game for the browser.",
   "type": "module",

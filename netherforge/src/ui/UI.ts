@@ -278,7 +278,7 @@ export class UI {
         this.leftHud.root,
         h('div', { cls: 'rail-stamp' }, [
           h('span', { text: 'NETHERFORGE PINBALL' }),
-          h('span', { text: 'BUILD 1.0.2 \u00b7 RITE OF THE HOLLOW STAR' }),
+          h('span', { text: 'BUILD 1.1.0 \u00b7 RITE OF THE HOLLOW STAR' }),
         ]),
       ],
     );
@@ -417,6 +417,11 @@ export class UI {
       text = 'Bonus rite: keep the ball alive and smash the vault for points';
     } else if (hud.awaitingLaunch) {
       text = 'Hold LAUNCH (Space / A) to charge \u00b7 release in the gold window for a skill shot';
+    } else if (hud.creatureCount > 0) {
+      text =
+        hud.creatureCount === 1
+          ? 'An imp is loose \u00b7 strike it with the ball to banish it for bonus points'
+          : 'Imps are loose \u00b7 strike them with the ball to banish them for bonus points';
     } else {
       text =
         'Flippers \u2190 \u2192 or A/D / LT RT \u00b7 Nudge Z X \u2193 or left stick \u00b7 Pause P / ESC / START';
@@ -656,7 +661,7 @@ export class UI {
       ]),
       h('dl', { cls: 'fact-list' }, [
         h('dt', { text: 'VERSION' }),
-        h('dd', { text: '1.0.2 \u2014 "Hollow Star" release' }),
+        h('dd', { text: '1.1.0 \u2014 "Imps" release' }),
         h('dt', { text: 'STACK' }),
         h('dd', { text: 'TypeScript, HTML5 Canvas 2D, Web Audio, DOM overlays, Vite' }),
         h('dt', { text: 'CONTROLS' }),

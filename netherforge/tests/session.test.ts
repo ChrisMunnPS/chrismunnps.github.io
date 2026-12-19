@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   GameSession,
+  creatureColor,
+  creaturePosition,
   sanitizeSavedRun,
   type GameEvent,
   type SavedRun,
 } from '../src/game/GameSession';
 import { BONUS_TABLE } from '../src/game/tables/bonusTable';
-import { MAIN_TABLE } from '../src/game/tables/mainTable';
+import { MAIN_CENTER_X, MAIN_TABLE } from '../src/game/tables/mainTable';
 import type { PhysicsEvent } from '../src/physics/World';
 
 const DT = 1 / 240;
@@ -596,7 +598,7 @@ describe('Eclipse Seals and the bonus stage', () => {
     expect(session.bonus.balls).toHaveLength(0);
     expect(session.main.balls).toHaveLength(1);
     const ball = session.main.balls[0]!;
-    expect(ball.x).toBe(225);
+    expect(ball.x).toBe(MAIN_CENTER_X);
     expect(ball.y).toBe(1460);
     expect(session.ballSaveTimer).toBe(6);
     expect(Array.from(session.bankProgress.seals)).toEqual([false, false, false]);
@@ -723,8 +725,8 @@ describe('Eclipse Seals and the bonus stage', () => {
     expect(session.ballSaveTimer).toBeGreaterThan(5.9);
     expect(session.ballSaveTimer).toBeLessThanOrEqual(6);
     expect(session.main.balls).toHaveLength(1);
-    expect(session.main.balls[0]!.x).toBeGreaterThan(225);
-    expect(session.main.balls[0]!.x).toBeLessThan(226);
+    expect(session.main.balls[0]!.x).toBeGreaterThan(MAIN_CENTER_X);
+    expect(session.main.balls[0]!.x).toBeLessThan(MAIN_CENTER_X + 1);
     expect(session.main.balls[0]!.y).toBeGreaterThan(1455);
     expect(session.main.balls[0]!.y).toBeLessThan(1461);
     const events = drainEvents(session);
@@ -1369,5 +1371,174 @@ describe('simulation stability', () => {
     // Real play reaches the playfield targets (cinder, seals or sigils).
     expect(sawTargetHit).toBe(true);
     expect(sawBonus || sawMultiball || sawBoss || session.status === 'gameover').toBe(true);
+  });
+});
+
+describe('roaming imps', () => {
+  /** Launches a ball and parks it in a held state so only timers move. */
+  function launchAndPark(session: GameSession): void {
+    expect(session.launch(0.65)).toBe(true);
+    freezeMainBall(session);
+  }
+
+  it('does not wake an imp while the ball waits on the plunger', () => {
+    const session = newGame();
+    advance(session, 5);
+    expect(session.getCreatureSnapshots().filter((c) => c.active)).toHaveLength(0);
+    expect(session.getHud().creatureCount).toBe(0);
+    expect(session.getHud().nextCreatureIn).toBe(3);
+    expect(drainEvents(session).some((e) => e.type === 'sfx' && e.name === 'creatureSpawn')).toBe(
+      false,
+    );
+  });
+
+  it('wakes the first imp after three seconds of launched play', () => {
+    const session = newGame();
+    launchAndPark(session);
+    advance(session, 2.9);
+    expect(session.getCreatureSnapshots().filter((c) => c.active)).toHaveLength(0);
+    expect(drainEvents(session).some((e) => e.type === 'banner' && e.title === 'IMPS STIR')).toBe(
+      false,
+    );
+
+    advance(session, 0.2);
+    const active = session.getCreatureSnapshots().filter((c) => c.active);
+    expect(active).toHaveLength(1);
+    const imp = active[0]!;
+    const def = MAIN_TABLE.creatures.find((c) => c.id === imp.id);
+    if (!def) throw new Error('missing imp definition');
+    expect(imp.kind).toBe('pyre-imp');
+    expect(imp.name).toBe('PYRE IMP');
+    expect(imp.points).toBe(1500);
+    expect(imp.age).toBeGreaterThan(0);
+    expect(imp.timeLeft).toBeCloseTo(imp.lifetime - imp.age, 9);
+    const expected = creaturePosition(def, imp.age);
+    expect(imp.x).toBeCloseTo(expected.x, 9);
+    expect(imp.y).toBeCloseTo(expected.y, 9);
+
+    const hud = session.getHud();
+    expect(hud.creatureCount).toBe(1);
+    expect(hud.nextCreatureIn).toBeGreaterThan(5.5);
+    expect(hud.nextCreatureIn).toBeLessThan(6);
+
+    const events = drainEvents(session);
+    expect(events.some((e) => e.type === 'sfx' && e.name === 'creatureSpawn')).toBe(true);
+    expect(
+      events.some(
+        (e) =>
+          e.type === 'popup' &&
+          e.text === 'PYRE IMP WAKES' &&
+          e.color === creatureColor('pyre-imp'),
+      ),
+    ).toBe(true);
+    expect(banners(events)).toEqual(['IMPS STIR']);
+  });
+
+  it('banishes an imp on ball contact for combo-scored points, then wakes the next species', () => {
+    const session = newGame();
+    launchAndPark(session);
+    advance(session, 3.1);
+    drainEvents(session);
+
+    const first = session.getCreatureSnapshots().find((c) => c.active);
+    if (!first) throw new Error('expected an active imp');
+    const ball = session.main.balls[0]!;
+    ball.state = 'free';
+    ball.x = first.x;
+    ball.y = first.y;
+    ball.prevX = first.x;
+    ball.prevY = first.y;
+    ball.vx = 0;
+    ball.vy = 0;
+    ball.stuckTime = 0;
+    session.step(DT);
+
+    expect(session.scoring.score).toBe(1500);
+    expect(session.scoring.comboHits).toBe(1);
+    expect(session.getCreatureSnapshots().find((c) => c.id === first.id)?.active).toBe(false);
+    expect(session.getHud().creatureCount).toBe(0);
+    expect(session.getHud().nextCreatureIn).toBeGreaterThan(5);
+    const events = drainEvents(session);
+    expect(events.some((e) => e.type === 'sfx' && e.name === 'creatureBanish')).toBe(true);
+    expect(
+      events.some((e) => e.type === 'popup' && e.text === 'PYRE IMP' && e.points === 1500),
+    ).toBe(true);
+    expect(
+      events.some(
+        (e) => e.type === 'popup' && e.text === 'PYRE IMP' && e.color === creatureColor('pyre-imp'),
+      ),
+    ).toBe(true);
+
+    // Park the ball where the imp was, far from the next spawn point.
+    freezeMainBall(session);
+    advance(session, 5.4);
+    expect(session.getCreatureSnapshots().filter((c) => c.active)).toHaveLength(0);
+    advance(session, 0.8);
+    const active = session.getCreatureSnapshots().filter((c) => c.active);
+    expect(active).toHaveLength(1);
+    expect(active[0]!.kind).toBe('veil-imp');
+    expect(active[0]!.name).toBe('VEIL IMP');
+    expect(active[0]!.points).toBe(2500);
+    expect(session.getHud().creatureCount).toBe(1);
+    const later = drainEvents(session);
+    expect(later.some((e) => e.type === 'popup' && e.text === 'VEIL IMP WAKES')).toBe(true);
+    expect(later.some((e) => e.type === 'banner' && e.title === 'IMPS STIR')).toBe(false);
+    expect(later.some((e) => e.type === 'sfx' && e.name === 'creatureSpawn')).toBe(true);
+  });
+
+  it('lets imps escape after their lifetime and keeps the encounter banner to one showing', () => {
+    const session = newGame();
+    launchAndPark(session);
+    advance(session, 3.1);
+    expect(session.getCreatureSnapshots().filter((c) => c.active)).toHaveLength(1);
+    advance(session, 6.1);
+    expect(session.getCreatureSnapshots().filter((c) => c.active)).toHaveLength(2);
+    drainEvents(session);
+
+    // The Pyre Imp reaches its 12 s lifetime as the next spawn timer elapses.
+    advance(session, 6.0);
+    const events = drainEvents(session);
+    expect(events.some((e) => e.type === 'sfx' && e.name === 'creatureFlee')).toBe(true);
+    expect(events.filter((e) => e.type === 'sfx' && e.name === 'creatureSpawn')).toHaveLength(1);
+    const active = session.getCreatureSnapshots().filter((c) => c.active);
+    expect(active).toHaveLength(2);
+    expect(active.map((c) => c.kind).sort()).toEqual(['pyre-imp', 'veil-imp']);
+    expect(session.scoring.score).toBe(0);
+    const allEvents = [...events];
+    // A fresh session is needed to observe the one-time banner; this run already showed it.
+    expect(allEvents.some((e) => e.type === 'banner' && e.title === 'IMPS STIR')).toBe(false);
+  });
+
+  it('despawns imps between balls, enters the Null Vault empty and stays out of saved runs', () => {
+    const session = newGame();
+    launchAndPark(session);
+    advance(session, 3.1);
+    expect(session.getCreatureSnapshots().filter((c) => c.active)).toHaveLength(1);
+
+    // Let the ball-save window lapse, then drain the only ball: a new ball starts clean.
+    advance(session, 5.5);
+    drainOnlyBall(session);
+    expect(session.ballsLeft).toBe(2);
+    expect(session.awaitingLaunch).toBe(true);
+    expect(session.getCreatureSnapshots().filter((c) => c.active)).toHaveLength(0);
+    expect(session.getHud().creatureCount).toBe(0);
+    expect(session.getHud().nextCreatureIn).toBe(3);
+
+    const run = session.exportSavedRun();
+    expect('creatures' in run).toBe(false);
+    const resumed = new GameSession();
+    resumed.continueGame(run);
+    expect(resumed.getCreatureSnapshots().filter((c) => c.active)).toHaveLength(0);
+    expect(resumed.getHud().nextCreatureIn).toBe(3);
+
+    // Starting the bonus stage clears any imp that was loose on the main table.
+    const bonusBound = newGame();
+    launchAndPark(bonusBound);
+    advance(bonusBound, 3.1);
+    expect(bonusBound.getCreatureSnapshots().filter((c) => c.active)).toHaveLength(1);
+    hitBank(bonusBound, 'seals');
+    expect(bonusBound.mode).toBe('bonus');
+    expect(bonusBound.getCreatureSnapshots().filter((c) => c.active)).toHaveLength(0);
+    expect(bonusBound.getHud().creatureCount).toBe(0);
   });
 });

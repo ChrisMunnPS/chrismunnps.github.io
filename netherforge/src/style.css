@@ -572,6 +572,12 @@ select {
   background: rgba(255, 77, 109, 0.14);
 }
 
+.chip-violet {
+  color: #e3b8ff;
+  border-color: rgba(209, 107, 255, 0.5);
+  background: rgba(176, 107, 255, 0.14);
+}
+
 .chip-muted {
   color: var(--dim);
 }
@@ -2126,7 +2132,8 @@ kbd {
 
 .nf-app.a11y-colorblind .chip-gold,
 .nf-app.a11y-colorblind .chip-cyan,
-.nf-app.a11y-colorblind .chip-danger {
+.nf-app.a11y-colorblind .chip-danger,
+.nf-app.a11y-colorblind .chip-violet {
   border-style: dashed;
 }
 

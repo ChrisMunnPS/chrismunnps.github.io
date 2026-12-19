@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { TableRuntime } from '../src/game/TableRuntime';
+import { MAIN_TABLE } from '../src/game/tables/mainTable';
 import { Ball } from '../src/physics/Ball';
 import { makeCircle, makeSegment } from '../src/physics/colliders';
 import { Flipper, Rotor } from '../src/physics/Flipper';
@@ -397,5 +399,111 @@ describe('rotors', () => {
 
     rotor.setDifficulty(1.24);
     expect(rotor.angularSpeed).toBeCloseTo(0.62);
+  });
+});
+
+describe('anti-stall physics regressions', () => {
+  interface MainRun {
+    drainedAt: number;
+    counts: Record<string, number>;
+    hits: number;
+  }
+
+  /** Runs a ball on the real main table, disabling scored bank targets like the session does. */
+  function runTable(
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    seconds: number,
+    ballId = 1,
+  ): MainRun {
+    const table = new TableRuntime(MAIN_TABLE);
+    table.reset();
+    table.addBall(ballId, x, y, vx, vy);
+    const counts: Record<string, number> = {};
+    let hits = 0;
+    for (let i = 0; i < Math.round(seconds / STEP); i += 1) {
+      table.world.step(table.balls, STEP);
+      for (const ev of table.world.drainEvents()) {
+        if (ev.type === 'hit' && ev.kind !== 'flipper') {
+          hits += 1;
+          counts[ev.colliderId] = (counts[ev.colliderId] ?? 0) + 1;
+          if (ev.kind === 'target') {
+            const col = table.targetCollider(ev.colliderId);
+            if (col) col.enabled = false;
+          }
+        }
+        if (ev.type === 'drain') return { drainedAt: i * STEP, counts, hits };
+      }
+    }
+    return { drainedAt: -1, counts, hits };
+  }
+
+  it('walks a ball off every Pyre bumper crown and drains it instead of teetering', () => {
+    const pyre = MAIN_TABLE.bumpers.filter((b) => b.id.startsWith('bumper-low'));
+    expect(pyre).toHaveLength(3);
+    for (const bumper of pyre) {
+      // Ball ids alternate the centre-column bias direction.
+      for (const ballId of [1, 2]) {
+        const run = runTable(bumper.x, bumper.y - bumper.r - 10, 0, 0, 6, ballId);
+        const label = `${bumper.id} ball ${ballId}`;
+        expect(run.drainedAt, `${label} should drain`).toBeGreaterThanOrEqual(0);
+        expect(run.drainedAt, `${label} drain time`).toBeLessThan(6);
+        expect(run.counts[bumper.id] ?? 0, `${label} crown volleys`).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  it('drains real-table sling ping-pong starts instead of cycling forever', () => {
+    const cases = [
+      { label: 'cross-table sling volley', x: 227, y: 1550, vx: 300, vy: -80, limit: 5 },
+      { label: 'left sling pocket', x: 40, y: 900, vx: 60, vy: 0, limit: 5 },
+      { label: 'right sling pocket', x: 380, y: 1545, vx: -150, vy: 0, limit: 5 },
+    ];
+    for (const c of cases) {
+      const run = runTable(c.x, c.y, c.vx, c.vy, 10);
+      const slingHits = Object.entries(run.counts)
+        .filter(([id]) => id.startsWith('sling-'))
+        .reduce((sum, [, n]) => sum + n, 0);
+      expect(run.drainedAt, `${c.label} should drain`).toBeGreaterThanOrEqual(0);
+      expect(run.drainedAt, `${c.label} drain time`).toBeLessThan(c.limit);
+      expect(slingHits, `${c.label} sling contacts`).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it('fatigues rapid sling volleys after four kicks so a trapped ball settles', () => {
+    const mkSling = (id: string, x: number) =>
+      makeSegment({
+        id,
+        ax: x,
+        ay: 100,
+        bx: x,
+        by: 400,
+        kind: 'sling',
+        restitution: 0.42,
+        friction: 0.03,
+        kick: 430,
+      });
+    const world = makeWorld({
+      gravity: 0,
+      drainY: 790,
+      colliders: [mkSling('sling-a', 100), mkSling('sling-b', 220)],
+    });
+    const ball = new Ball(1, 150, 250);
+    ball.vx = 300;
+    const speedAfterHit: number[] = [];
+    for (let i = 0; i < 240 * 4; i += 1) {
+      world.step([ball], STEP);
+      for (const ev of world.drainEvents()) {
+        if (ev.type === 'hit' && ev.kind === 'sling') speedAfterHit.push(Math.abs(ball.vx));
+      }
+    }
+    // Four driven volleys build speed; the fifth is fatigue-limited and the rest coast dead.
+    expect(speedAfterHit.length).toBeGreaterThanOrEqual(5);
+    expect(speedAfterHit.length).toBeLessThanOrEqual(8);
+    expect(speedAfterHit[3]!).toBeGreaterThan(600);
+    expect(speedAfterHit[4]!).toBeLessThan(200);
+    expect(Math.abs(ball.vx)).toBeLessThan(40);
   });
 });

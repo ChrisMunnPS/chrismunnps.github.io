@@ -1,6 +1,6 @@
 # Game Design — NETHERFORGE: Rite of the Hollow Star
 
-This document is the working rulebook for version 1.0.0. All numbers below are the values used by the simulation (`src/game/GameSession.ts`, `src/game/Scoring.ts`, `src/game/tables/*`) unless marked otherwise.
+This document is the working rulebook for version 1.1.0. All numbers below are the values used by the simulation (`src/game/GameSession.ts`, `src/game/Scoring.ts`, `src/game/tables/*`) unless marked otherwise.
 
 ## 1. Fantasy and pitch
 
@@ -12,7 +12,7 @@ The game is an original arcade pinball table in the spirit of 16-bit dark-fantas
 
 1. **One more launch.** Short skill-shot feedback and a visible top-10 board make every run feel recoverable.
 2. **Readable depth.** Three banks, three clear goals: multiball, bonus vault, boss. Every target belongs to a bank.
-3. **No dead bounces.** Physics is tuned for live flippers and capped ball speeds; resting flippers absorb the ball and the table never stalls invisibly.
+3. **No dead bounces.** Physics is tuned for live flippers and capped ball speeds; resting flippers absorb the ball, Pyre Bumper crown hits walk sideways off the cap, rapid slingshot volleys fatigue so the ball drops out, and the table never stalls invisibly.
 4. **Fair saves.** Ball save is generous enough to forgive a first mistake but limited to one save per launched ball; tilt bypasses it.
 5. **Everything on screen.** No hidden panels for critical state: score, multiplier, banks, boss/ball-save timers, cycle, balls and bonus bank appear in the HUD/canvas.
 
@@ -20,16 +20,18 @@ The game is an original arcade pinball table in the spirit of 16-bit dark-fantas
 
 ### 2.1 Main table — NETHERFORGE (480 × 1800 logical units)
 
-| Section          | Vertical range | Contents                                                                                            |
-| ---------------- | -------------- | --------------------------------------------------------------------------------------------------- |
-| Upper playfield  | y 0–600        | Launch orbit and cathedral arch, Cherub Gear bumpers, three Hollow Sigils, hidden cache, boss altar |
-| Middle playfield | y 600–1080     | Wraith Rotor, three Eclipse Seals, mini flippers, Warp Conduit ramp, Maw Kicker                     |
-| Lower playfield  | y 1080–1800    | Three Pyre Bumpers, three Cinder Bank targets, two slingshots, two main flippers and drain          |
-| Launch lane      | x 434–462      | Plunger seat at (448, 1733); lane floor and one-way canopy                                          |
+| Section          | Vertical range | Contents                                                                                                       |
+| ---------------- | -------------- | -------------------------------------------------------------------------------------------------------------- |
+| Upper playfield  | y 0–600        | Launch orbit and cathedral arch, Cherub Gear bumpers, three Hollow Sigils, hidden cache, boss altar            |
+| Middle playfield | y 600–1080     | Wraith Rotor, three Eclipse Seals, mini flippers, Warp Conduit ramp, Maw Kicker                                |
+| Lower playfield  | y 1080-1800    | Three Pyre Bumpers, three Cinder Bank targets, a roaming Pyre Imp, two slingshots, two main flippers and drain |
+| Launch lane      | x 434–462      | Plunger seat at (448, 1733); lane floor and one-way canopy                                                     |
 
-- The viewport is 480 × 800; the camera tracks the **lowest ball** over camera range 0–1000 with smoothing. A mode transition resets the camera.
+- **Symmetry.** The playfield walls sit at x = 20 and x = 434, so symmetric main-table features mirror about **x = 227** (the launch lane on the right is the one intentional asymmetry). Pyre Bumpers sit at (150, 1255), (227, 1195) and (304, 1255) with r = 22: 108 units of clearance to each wall and 33 units between neighbours. The Cinder Bank, Eclipse Seals, Hollow Sigils, Cherub Gears, slingshots, mini flippers, Wraith Rotor, boss altar, return spawn and multiball spawns all follow the same centre line.
+- The viewport is 480 × 800; the camera tracks the **lowest ball** over camera range 0-1000 with smoothing. A mode transition resets the camera.
 - Gravity is 1450 units/s². Drain line is y = 1792. Maximum ball speed is 2700 units/s, with 4% air drag per second.
-- Balls stuck almost motionless below 24 units/s for 3 seconds (outside the launch lane and off flippers) receive a small escape kick so play cannot stall.
+- **Anti-stall physics.** Near-vertical crown hits on a Pyre Bumper (`|nx| < 0.12`, `ny < -0.9`) receive a deterministic sideways bias: flank bumpers throw the ball toward the centre, the centre bumper alternates by ball id. Sling hits are tracked in a 1.25-second volley: the first four use normal restitution 0.42 and kick 430; the fifth and later hits in the same volley drop to restitution 0.14 with no kick until 1.25 seconds pass without a sling hit. Any non-sling circle hit (bumper, target, boss), flipper hit or rotor hit also clears the volley. Balls stuck almost motionless below 24 units/s for 3 seconds (outside the launch lane and off flippers) receive a small escape kick so play cannot stall.
+- **Active ball.** Some main-table timers (imps, ball-save) advance only while a ball is actually in play. A ball waiting motionless on the plunger seat (`x` within the lane bounds, `y > 1690`, speed < 80) counts as waiting, not in play; a ball held by the table (ramp/kicker capture) still counts as in play.
 
 ### 2.2 Bonus table — THE NULL VAULT (480 × 800)
 
@@ -47,8 +49,26 @@ A self-contained arena with its own ball, flippers and music. There is no plunge
 - Soul Shards disable on hit and recharge after **1.5 seconds**, so they can be farmed during the window.
 - All bonus scoring uses the active combo/multiplier but never feeds the end-of-ball bonus bank (`bank: false`). Earned bonus points are tracked separately for the `Bonus haul` summary.
 - The combo chain resets when entering the bonus stage; bonus hits still build a fresh chain.
-- Leaving the bonus stage (timer, drain or tilt) resets the combo, clears bonus balls, returns one ball to the main table at (225, 1460) with velocity (80, −300), grants a fresh 6-second ball save, resets tilt state and **relights all Eclipse Seals**. Bonus points already scored are kept.
+- Leaving the bonus stage (timer, drain or tilt) resets the combo, clears bonus balls, returns one ball to the main table at (227, 1460) with velocity (80, -300), grants a fresh 6-second ball save, resets tilt state and **relights all Eclipse Seals**. Bonus points already scored are kept.
 - Draining in the bonus stage never costs a ball.
+- Leaving the bonus stage (or a ball loss) also clears any roaming imps and restarts their 3-second awakening timer.
+
+### 2.3 Roaming imps (original creatures)
+
+| Imp          | Kind       | Patrol centre | Patrol (x / y) | Speed (rad/s) | Touch radius | Bounty (cycle 1) | Lifetime |
+| ------------ | ---------- | ------------- | -------------- | ------------- | ------------ | ---------------- | -------- |
+| **Pyre Imp** | `pyre-imp` | (227, 1120)   | 112 / 14       | 1.15          | 22           | 1,500            | 12 s     |
+| **Veil Imp** | `veil-imp` | (227, 565)    | 118 / 16       | 0.90          | 22           | 2,500            | 12 s     |
+
+- **Wake cycle.** While a launched ball is in play and the table is not tilted, a spawn timer starts at 3 seconds. The first imp wakes at zero; each subsequent wake arms a 6-second timer. If both imps are already loose when the timer fires, it retries every 1.25 seconds. Spawns alternate Pyre Imp, then Veil Imp, then repeat.
+- **Patrol.** Position is deterministic: `x = cx + sin(phase + age × speed) × patrolX`, `y = cy + cos((phase + age × speed) × 1.37) × patrolY`. Both patrols stay well inside the playfield walls.
+- **Lifetime.** Each imp stays for 12 seconds (its HUD/render ring shows time left), then flees in smoke with no points. An imp that is banished is dormant until its next turn come round.
+- **Contact.** Imps are spirit contacts, not physics colliders: a free ball overlapping an active imp's touch radius (22 + ball radius 10) banishes it. The ball is not deflected. Held, ramp or drained balls cannot banish imps.
+- **Banish award.** Banishment awards the imp's points through the normal scoring path (`Scoring.register` with combo and bonus bank): the hit extends the combo, uses (and can raise) the multiplier, and adds one tenth of base value to the end-of-ball bonus bank. A popup shows the imp's name and the points gained in its signature colour, with shard burst, ring, flash and shake plus the `creatureBanish` effect.
+- **Spawn feedback.** Waking an imp plays `creatureSpawn`, a smoke burst, a shake and an `IMP NAME WAKES` popup. The first wake in a game also shows the violet banner `IMPS STIR`.
+- **Resets.** Imps are cleared without scoring by a ball loss (including a drain saved by ball save) and by entering the bonus stage. A new game resets the whole cycle; a saved run never stores imps. `clearCreatures` restarts the 3-second timer, so every newly launched ball gets the same opening beat.
+- **Art and audio.** Both imps are drawn procedurally on the canvas: the Pyre Imp is an ember-coloured round fiend with a flickering flame crown between two horns, slanted slit-pupil eyes, a heavy scowl and a fanged grin; the Veil Imp is a violet tattered-hood phantom with a single large slit-pupil eye, sewn grin and slow eye glow. Both have flapping bat wings, a spade-tipped tail, a hover bob, an aura, fade in/out and a lifetime ring. Their silhouettes differ (horned round head vs hooded single eye) so they are distinguishable without colour. Three SFX cover `creatureSpawn`, `creatureBanish` and `creatureFlee`.
+- **Scaling.** Imp bounty is a fixed base value like other targets: it is not multiplied by cycle, but it does scale with the live combo multiplier.
 
 ## 3. Controls and plunger
 
@@ -121,13 +141,15 @@ Each bank has three targets, lit in any order. Once hit, a target disables until
 
 | Bank          | Targets (x, y)                        | Hit points | Completion award | Completion effect                                                                       | Relight rule                                                                                                        |
 | ------------- | ------------------------------------- | ---------- | ---------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Cinder Bank   | (140, 1395), (240, 1358), (340, 1395) | 500        | +2,500           | +1 forge charge (max 3). Third charge triggers Forge Multiball and resets charges to 0. | Timer: `max(0.9, 2.2 − (cycle−1)×0.2)` seconds after completion                                                     |
-| Eclipse Seals | (92, 900), (225, 835), (358, 900)     | 1,000      | +5,000           | Opens The Null Vault bonus stage immediately.                                           | Relights when the bonus stage ends. Partial progress persists across balls.                                         |
-| Hollow Sigils | (100, 365), (225, 468), (350, 365)    | 1,250      | +7,500           | Summons The Hollow Star boss encounter.                                                 | Relights 1.4 s after boss defeat, 1.5 s after boss timeout, or immediately when a boss encounter ends by ball loss. |
+| Cinder Bank   | (140, 1395), (227, 1358), (314, 1395) | 500        | +2,500           | +1 forge charge (max 3). Third charge triggers Forge Multiball and resets charges to 0. | Timer: `max(0.9, 2.2 - (cycle-1)×0.2)` seconds after completion                                                     |
+| Eclipse Seals | (92, 900), (227, 835), (362, 900)     | 1,000      | +5,000           | Opens The Null Vault bonus stage immediately.                                           | Relights when the bonus stage ends. Partial progress persists across balls.                                         |
+| Hollow Sigils | (100, 365), (227, 468), (354, 365)    | 1,250      | +7,500           | Summons The Hollow Star boss encounter.                                                 | Relights 1.4 s after boss defeat, 1.5 s after boss timeout, or immediately when a boss encounter ends by ball loss. |
+
+All three banks mirror about x = 227; the middle target of each sits on the centre line.
 
 ### 5.1 Forge Multiball
 
-- The third Cinder completion clears the charge counter to 0 and spawns two extra balls at (200, 1480) with velocity (−160, −320) and at (280, 1480) with velocity (160, −320).
+- The third Cinder completion clears the charge counter to 0 and spawns two extra balls at (187, 1480) with velocity (-160, -320) and at (267, 1480) with velocity (160, -320).
 - The hard cap is **5 balls** on the table. A normal activation from one ball therefore produces a 3-ball multiball.
 - Starting multiball arms a **6-second ball-save window** (it never shortens an existing longer window). Multiball music (`intense`) plays while more than one ball is in play.
 - Any ball draining while another remains simply removes that ball. When the last ball drains, normal ball-save/ball-loss logic applies.
@@ -136,7 +158,7 @@ Each bank has three targets, lit in any order. Once hit, a target disables until
 
 - **Warp Conduit ramp.** Entering the sensor at (72, 778) with speed ≥ 90 captures the ball for 1.15 s along a sampled spline path and exits at (390, 470) with velocity (−140, −160). It awards 2,000 and has a 0.8 s cooldown after exit.
 - **Maw Kicker.** Crossing the capture zone around (392, 612) with speed ≥ 25 holds the ball for 0.32 s, awards 3,000, then launches it with velocity (−500, −520). Cooldown is 0.32 + 0.65 s.
-- **Wraith Rotor.** A two-armed rotating bar at (225, 700): 68-unit arms, 8-unit arm radius, base angular speed 0.95 rad/s. Rotor contacts award 200 (`WRAITH BLADE`) and kick with restitution 0.58 plus a 70-unit impulse.
+- **Wraith Rotor.** A two-armed rotating bar at (227, 700): 68-unit arms, 8-unit arm radius, base angular speed 0.95 rad/s. Rotor contacts award 200 (`WRAITH BLADE`) and kick with restitution 0.58 plus a 70-unit impulse.
 - **Hidden cache.** A 25-unit-radius secret sensor at (50, 385) pays **+25,000** once per ball (`cacheFoundThisBall`), with the banner `SECRET CACHE FOUND`. The permanent `cacheFound` flag is saved in suspended runs and shown in the HUD.
 
 ## 6. Boss encounter — The Hollow Star
@@ -146,7 +168,7 @@ Each bank has three targets, lit in any order. Once hit, a target disables until
   - HP = `5 + 2 × (c − 1)` strikes. Cycle 1: 5; cycle 2: 7; cycle 3: 9; and so on.
   - Timer = `max(16, 28 − 2 × (c − 1))` seconds. Cycle 1: 28 s; cycle 2: 26 s; down to a 16-second floor.
 - **Spawn shield:** the boss is invulnerable for the first **0.9 seconds**. Contacts during the shield do nothing.
-- **Movement:** the boss orbits the altar around (225, 322) with amplitudes 28 (x) and 10 (y).
+- **Movement:** the boss orbits the altar around (227, 322) with amplitudes 28 (x) and 10 (y).
 - **Strikes:** each valid contact deals 1 HP and awards 5,000 base points. A 0.15 s per-collider hit interval and the boss cooldown prevent multi-counting on one contact.
 - **Defeat:** awards 50,000 base points, increments the cycle, and:
   - grants **one extra ball per game** on the first defeat only (`ballsLeft + 1`, with an `extra-ball` event and an `EXTRA BALL` popup);
@@ -215,7 +237,7 @@ Scaling is absolute for the current cycle, not cumulative per event. Continuing 
 `version, score, ballsLeft, cycle, cinder[3], seals[3], sigils[3], cinderCharges, cacheFound, bossDefeats, extraBallAwarded, bestCombo, bonusBank`.
 
 - **When saved:** autosave every 500 ms of active play, immediately on pause, blur, `pagehide`, `beforeunload`, visibility loss, and before switching to the main menu. Game over clears it (a `null` marker is stored so a corrupt old value cannot resurrect).
-- **What is not saved:** live ball positions, in-flight timers, active boss encounter, bonus stage, combo chain/timer, or current tilt meter. Resuming always starts with a ball at the plunger, no ball-save timer, combo at x1 and tilt cleared.
+- **What is not saved:** live ball positions, in-flight timers, active boss encounter, bonus stage, roaming imps, combo chain/timer, or current tilt meter. Resuming always starts with a ball at the plunger, no ball-save timer, no active imps (fresh 3-second wake timer), combo at x1 and tilt cleared.
 - **Sanitisation on load (`sanitizeSavedRun`):** requires `version === 1`, a finite non-negative score, integer `ballsLeft` 1–9 and `cycle` 1–999, and three boolean arrays of length 3. Optional fields are clamped or defaulted: `cinderCharges` 0–2, `bossDefeats` 0–9999, `bestCombo` 0–99999, `bonusBank` 0–9,999,999. Unknown fields are stripped. Invalid payloads return `null`.
 - **Resume normalisation:** any bank that is fully lit in the saved snapshot is relit from empty on resume. This closes the gap where pausing between a bank completion and its reset timer could otherwise leave the bank permanently dark. Active boss and bonus-state fields are derived from the saved `bossDefeats`/progress as described above.
 
@@ -241,7 +263,7 @@ Scaling is absolute for the current cycle, not cumulative per event. Continuing 
 
 - **Tracks:** `menu` (84 BPM, sparse arpeggio), `main` (128 BPM drive), `intense` (multiball), `boss`, `bonus`, `gameover`, plus `none`. Each is a 32-step, two-bar procedural pattern with bass, arpeggio, pads, kick/snare/hat patterns built from oscillators and noise.
 - **Selection:** idle → `menu`; main table with multiball → `intense`; active boss → `boss`; bonus mode → `bonus`; game over → `gameover`. Paused overlays duck the music (gain reduction) instead of stopping the scheduler.
-- **SFX:** 32 synthesised effects (rails, flippers, bumpers, slings, targets, seals, sigils, rotor, boss start/hit/defeat/escape, ramp, kicker, skill shot, drain, ball save, multiball, bonus start/end, game over, tilt warning/tilt, nudge, cache, bank complete, ball lost, extra ball, menu move/confirm/back). Rapid effects such as rail, flipper, bumper and sling have minimum gaps to prevent stacking.
+- **SFX:** 35 synthesised effects (rails, flippers, bumpers, slings, targets, seals, sigils, rotor, creature spawn/banish/flee, boss start/hit/defeat/escape, ramp, kicker, skill shot, drain, ball save, multiball, bonus start/end, game over, tilt warning/tilt, nudge, cache, bank complete, ball lost, extra ball, menu move/confirm/back). Rapid effects such as rail, flipper, bumper, sling and imp spawn/flee have minimum gaps to prevent stacking.
 - **Autoplay policy:** the `AudioContext` is created/resumed only from real gesture handlers (`keydown`/`pointerdown` at app level) with a 120 ms throttle. Animation-frame calls never unlock audio.
 
 ## 12. Balance and tuning notes
@@ -251,11 +273,14 @@ Scaling is absolute for the current cycle, not cumulative per event. Continuing 
 - **Cinder relight** shortens with the cycle, but never below 0.9 seconds, so late-cycle multiball remains attainable without becoming trivial.
 - **Boss shield** of 0.9 seconds prevents instant deletion by a returning orbit or a lucky multiball spray.
 - **No negative feedback loops:** losing a ball cashes out the bank rather than erasing it, so a bad ball still advances the score; the bank is not multiplied twice.
-- **Cycle scaling** is deliberately modest (+8% kicks, +12% rotor speed, +2 HP / −2 s boss, −0.2 s Cinder relight) so cycle 4–5 is a real achievement without becoming random.
+- **Cycle scaling** is deliberately modest (+8% kicks, +12% rotor speed, +2 HP / -2 s boss, -0.2 s Cinder relight) so cycle 4-5 is a real achievement without becoming random.
+- **Anti-stall physics (1.1.0):** Pyre Bumper crown hits receive a deterministic ±48 sideways bias (`|nx| < 0.12` and `ny < -0.9`), slingshot volleys drop to restitution 0.14 with no kick after four driven hits inside 1.25 seconds, and non-sling hits clear the volley. These are engine rules in `World`, not per-table hacks, and deterministic tests in `tests/physics.test.ts` pin the crown drop, real-table sling-zone drains and sling fatigue. A 7,200-start deterministic sweep (grid plus seeded random trajectories on the final geometry) drained every run.
+- **Lower-table symmetry (1.1.0):** the walls at x = 20 and x = 434 put the centre line at x = 227, fixing the earlier 240-centred layout. Every symmetric feature mirrors about that line and `tests/table.test.ts` locks the invariants: 108-unit wall-to-bumper gaps, 33-unit inter-bumper gaps, mirrored Cinder / Eclipse / Hollow banks, slings, main and mini flippers, rotor, altar, return spawn and multiball spawns. The launch lane and warp conduit remain intentionally asymmetric.
+- **Imp economy:** 1,500 / 2,500 bounties roughly match a pair of bank targets and scale with the live combo/multiplier, but imps appear only while a ball is in play, cap at two loose at once and never physically obstruct the ball, so they add chase targets without making the table easier to stall or harder to drain.
 
-## 13. Future direction (post-1.0.0)
+## 13. Future direction (post-1.1.0)
 
-See the roadmap section in the README/CHANGELOG for what shipped. Candidate future work, not in 1.0.0:
+See the roadmap section in the README/CHANGELOG for what shipped. Candidate future work, not in 1.1.0:
 
 - Additional tables or a selectable Seeker loadout/table rule set.
 - Daily/local challenge seeds and score export/import.

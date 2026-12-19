@@ -39,6 +39,8 @@ const SFX_MIN_GAP: Partial<Record<SfxName, number>> = {
   flipper: 0.028,
   bumper: 0.035,
   sling: 0.035,
+  creatureSpawn: 0.08,
+  creatureFlee: 0.08,
 };
 
 const MAX_SFX_GAIN = 0.9;
@@ -476,6 +478,25 @@ export class AudioEngine {
       case 'rotor':
         t(190, 132, 0.07, 'sawtooth', 0.075);
         n(0.035, 0.045, 'highpass', 3200);
+        break;
+      case 'creatureSpawn':
+        // Rising, slightly detuned growl with a breathy band sweep.
+        t(92, 184, 0.34, 'sawtooth', 0.12);
+        t(138, 276, 0.3, 'triangle', 0.065, 0.04);
+        n(0.24, 0.085, 'bandpass', 460, 1.3, 0, 980);
+        n(0.16, 0.05, 'highpass', 2600, 0.8, 0.06);
+        break;
+      case 'creatureBanish':
+        // Descending shriek answered by a bright banishment chime.
+        t(760, 180, 0.22, 'sawtooth', 0.11);
+        n(0.15, 0.11, 'bandpass', 1150, 1.1, 0, 480);
+        arp([659.25, 880, 1108.73, 1318.51], 0.045, 0.2, 0.07, 'triangle');
+        break;
+      case 'creatureFlee':
+        // Two-note snicker fading into smoke.
+        t(392, 294, 0.13, 'triangle', 0.085);
+        t(329.63, 196, 0.2, 'sine', 0.07, 0.11);
+        n(0.2, 0.04, 'bandpass', 720, 1.2, 0.05, 320);
         break;
       case 'bossStart':
         t(58, 41, 1.25, 'sawtooth', 0.2);

@@ -1,5 +1,5 @@
 import { TAU, clamp, padScore } from '../core/math';
-import type { GameSession } from '../game/GameSession';
+import type { CreatureSnapshot, GameSession } from '../game/GameSession';
 import { samplePath } from '../game/path';
 import type { TableRuntime } from '../game/TableRuntime';
 import type { BankId, KickerDef, TargetDef, TableTheme } from '../game/tables/types';
@@ -106,18 +106,18 @@ export function drawWorldBackdrop(
   if (def.id === 'main') {
     // Slow breathing glows over the forge and the Veil Eye.
     const pulse = 0.5 + 0.5 * Math.sin(time * 1.7);
-    const forge = ctx.createRadialGradient(240, 1300, 10, 240, 1300, 150);
+    const forge = ctx.createRadialGradient(227, 1300, 10, 227, 1300, 150);
     forge.addColorStop(0, hexToRgba(theme.accent, 0.08 + pulse * 0.07));
     forge.addColorStop(1, hexToRgba(theme.accent, 0));
     ctx.fillStyle = forge;
-    ctx.fillRect(80, 1140, 320, 320);
+    ctx.fillRect(67, 1140, 320, 320);
 
     const eyePulse = 0.5 + 0.5 * Math.sin(time * 1.2 + 1);
-    const eyeGlow = ctx.createRadialGradient(225, 842, 4, 225, 842, 120);
+    const eyeGlow = ctx.createRadialGradient(227, 842, 4, 227, 842, 120);
     eyeGlow.addColorStop(0, hexToRgba(theme.secondary, 0.07 + eyePulse * 0.07));
     eyeGlow.addColorStop(1, hexToRgba(theme.secondary, 0));
     ctx.fillStyle = eyeGlow;
-    ctx.fillRect(100, 720, 250, 240);
+    ctx.fillRect(102, 720, 250, 240);
 
     // Floating embers / motes throughout the table.
     for (let i = 0; i < 26; i += 1) {
@@ -137,18 +137,18 @@ export function drawWorldBackdrop(
     ctx.lineWidth = 1.6;
     ctx.strokeStyle = hexToRgba(theme.accent, 0.28);
     ctx.beginPath();
-    ctx.arc(240, 1280, 139, time * 0.35, time * 0.35 + 1.25);
+    ctx.arc(227, 1280, 139, time * 0.35, time * 0.35 + 1.25);
     ctx.stroke();
     ctx.strokeStyle = hexToRgba(theme.secondary, 0.28);
     ctx.beginPath();
-    ctx.arc(225, 872, 136, -time * 0.3, -time * 0.3 + 1.1);
+    ctx.arc(227, 872, 136, -time * 0.3, -time * 0.3 + 1.1);
     ctx.stroke();
     ctx.strokeStyle = hexToRgba(theme.primary, 0.32);
     ctx.beginPath();
-    ctx.arc(225, 322, 104, time * 0.4, time * 0.4 + 0.95);
+    ctx.arc(227, 322, 104, time * 0.4, time * 0.4 + 0.95);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(225, 322, 104, time * 0.4 + Math.PI, time * 0.4 + Math.PI + 0.5);
+    ctx.arc(227, 322, 104, time * 0.4 + Math.PI, time * 0.4 + Math.PI + 0.5);
     ctx.stroke();
 
     // ----- Warp Conduit tube (ramp) -----
@@ -405,8 +405,8 @@ function drawSlings(ctx: Ctx, table: TableRuntime, time: number, opts: ArtOption
   for (const s of def.slings) {
     const col = table.colliders.find((c) => c.id === s.id) as SegmentCollider | undefined;
     const flash = col?.flash ?? 0;
-    const isLeft = s.ax < 240;
-    const colPoint = isLeft ? 42 : 438;
+    const isLeft = s.ax < def.width / 2;
+    const colPoint = isLeft ? 42 : def.id === 'main' ? 412 : 438;
     const color = isLeft ? theme.accent : theme.secondary;
     ctx.save();
     if (flash > 0.02) {
@@ -1074,6 +1074,313 @@ function drawFlipper(
 }
 
 // ---------------------------------------------------------------------------
+// Roaming imps (original demon-like creatures)
+// ---------------------------------------------------------------------------
+
+const IMP_PALETTE = {
+  'pyre-imp': { main: '#ff7a2e', hot: '#ffe08a', deep: '#3c1018' },
+  'veil-imp': { main: '#b06bff', hot: '#93f7ff', deep: '#180a36' },
+} as const;
+
+function drawImpWing(
+  ctx: Ctx,
+  side: 1 | -1,
+  flap: number,
+  palette: (typeof IMP_PALETTE)[keyof typeof IMP_PALETTE],
+): void {
+  ctx.save();
+  ctx.scale(side, 1);
+  ctx.rotate(-flap * 0.26);
+  const wing = ctx.createLinearGradient(8, -6, 50, 16);
+  wing.addColorStop(0, hexToRgba(palette.deep, 0.96));
+  wing.addColorStop(1, hexToRgba(palette.main, 0.78));
+  ctx.fillStyle = wing;
+  ctx.strokeStyle = hexToRgba(palette.hot, 0.8);
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(12, -4);
+  ctx.quadraticCurveTo(24, -30, 48, -24);
+  ctx.quadraticCurveTo(42, -13, 44, -2);
+  ctx.quadraticCurveTo(36, -6, 34, 6);
+  ctx.quadraticCurveTo(28, 0, 24, 12);
+  ctx.quadraticCurveTo(18, 6, 12, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Wing ribs catch the eye without relying on colour.
+  ctx.strokeStyle = hexToRgba(palette.hot, 0.5);
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(14, 0);
+  ctx.quadraticCurveTo(26, -18, 46, -23);
+  ctx.moveTo(15, 4);
+  ctx.quadraticCurveTo(25, -8, 43, -3);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawImpHorns(ctx: Ctx, palette: (typeof IMP_PALETTE)[keyof typeof IMP_PALETTE]): void {
+  const horn = ctx.createLinearGradient(0, -36, 0, -10);
+  horn.addColorStop(0, palette.hot);
+  horn.addColorStop(1, palette.main);
+  ctx.fillStyle = horn;
+  ctx.strokeStyle = hexToRgba(palette.deep, 0.95);
+  ctx.lineWidth = 1.6;
+  for (const side of [1, -1] as const) {
+    ctx.save();
+    ctx.scale(side, 1);
+    ctx.beginPath();
+    ctx.moveTo(6, -13);
+    ctx.quadraticCurveTo(18, -20, 15, -37);
+    ctx.quadraticCurveTo(9, -25, 1, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawPyreImpFace(ctx: Ctx, time: number, phase: number): void {
+  const palette = IMP_PALETTE['pyre-imp'];
+  // Flickering flame crown between the horns.
+  const flick = 0.72 + 0.28 * Math.sin(time * 13 + phase);
+  for (const [x, h, lean, alpha] of [
+    [-5, 9, -2.5, 0.9],
+    [0, 13, 0.5, 1],
+    [5, 8, 2.5, 0.9],
+  ] as const) {
+    ctx.fillStyle = hexToRgba(h > 10 ? palette.hot : palette.main, alpha);
+    ctx.beginPath();
+    ctx.moveTo(x - 4, -15);
+    ctx.quadraticCurveTo(x + lean, -15 - h * flick, x + lean * 0.6, -16 - h * flick);
+    ctx.quadraticCurveTo(x + 1, -19, x + 4, -15);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Round ember head.
+  const body = ctx.createRadialGradient(-6, -7, 2, 0, 0, 25);
+  body.addColorStop(0, '#ffc27a');
+  body.addColorStop(0.45, palette.main);
+  body.addColorStop(1, palette.deep);
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 19, 18, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = hexToRgba(palette.deep, 0.95);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // Slanted ember eyes with slit pupils.
+  for (const side of [-1, 1] as const) {
+    ctx.save();
+    ctx.translate(side * 8, -1.5);
+    ctx.rotate(side * 0.34);
+    ctx.fillStyle = '#fff2a8';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5.4, 2.9, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#3a0a0a';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 1.1, 2.6, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+  // Heavy scowling brows.
+  ctx.strokeStyle = palette.deep;
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-14, -7.5);
+  ctx.lineTo(-4, -3.5);
+  ctx.moveTo(14, -7.5);
+  ctx.lineTo(4, -3.5);
+  ctx.stroke();
+  // Jagged grin with exposed fangs.
+  ctx.fillStyle = '#22060b';
+  ctx.beginPath();
+  ctx.moveTo(-11, 6);
+  ctx.quadraticCurveTo(0, 16, 11, 6);
+  ctx.quadraticCurveTo(0, 9.5, -11, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = palette.hot;
+  for (const [x, y, h] of [
+    [-7.5, 7.2, 3.6],
+    [-3.5, 8.8, 4.2],
+    [0.5, 9.2, 4.4],
+    [4.5, 8.6, 4],
+    [8, 7.3, 3.4],
+  ] as const) {
+    ctx.beginPath();
+    ctx.moveTo(x - 1.7, y);
+    ctx.lineTo(x, y + h);
+    ctx.lineTo(x + 1.7, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawVeilImpFace(ctx: Ctx, time: number, phase: number): void {
+  const palette = IMP_PALETTE['veil-imp'];
+  // Tattered hood silhouette behind the face.
+  const sway = Math.sin(time * 2.7 + phase) * 1.5;
+  ctx.fillStyle = hexToRgba(palette.deep, 0.97);
+  ctx.strokeStyle = hexToRgba(palette.main, 0.8);
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-22, -6);
+  ctx.quadraticCurveTo(-19, -29, 0, -28);
+  ctx.quadraticCurveTo(19, -29, 22, -6);
+  ctx.lineTo(20 + sway, 14);
+  ctx.lineTo(12 + sway, 9);
+  ctx.lineTo(9 + sway, 23);
+  ctx.lineTo(2, 13);
+  ctx.lineTo(-4, 25);
+  ctx.lineTo(-10, 13);
+  ctx.lineTo(-16, 21);
+  ctx.lineTo(-20 + sway, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Pale mask.
+  const face = ctx.createRadialGradient(-3, -6, 2, 0, 0, 24);
+  face.addColorStop(0, '#efe0ff');
+  face.addColorStop(0.5, palette.main);
+  face.addColorStop(1, palette.deep);
+  ctx.fillStyle = face;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 13.5, 17.5, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = hexToRgba(palette.deep, 0.95);
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  // Single unblinking cyclops eye.
+  ctx.fillStyle = '#f2fbff';
+  ctx.beginPath();
+  ctx.ellipse(0, -3, 7.8, 8.8, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = palette.deep;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  const iris = ctx.createRadialGradient(0, -3, 1, 0, -3, 6);
+  iris.addColorStop(0, palette.hot);
+  iris.addColorStop(1, '#1b8bc7');
+  ctx.fillStyle = iris;
+  circle(ctx, 0, -3, 5.2);
+  ctx.fill();
+  ctx.fillStyle = '#0b0620';
+  ctx.beginPath();
+  ctx.ellipse(0, -3, 1.7, 5, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  circle(ctx, -2, -5.6, 1.2);
+  ctx.fill();
+  // Slanted brow ridge over the eye.
+  ctx.strokeStyle = palette.deep;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-10, -11.5);
+  ctx.quadraticCurveTo(0, -15, 10, -11.5);
+  ctx.stroke();
+  // Stitched grin.
+  ctx.strokeStyle = '#160726';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-7.5, 9);
+  ctx.quadraticCurveTo(0, 13, 7.5, 9);
+  ctx.stroke();
+  ctx.lineWidth = 1.3;
+  for (const x of [-5, -2, 1, 4, 6]) {
+    const y = 9 + (1 - Math.abs(x) / 7.5) * 3;
+    ctx.beginPath();
+    ctx.moveTo(x - 1.4, y - 1.8);
+    ctx.lineTo(x + 1.4, y + 1.8);
+    ctx.stroke();
+  }
+  // Slow pulse in the eye's glow to show the imp is still active.
+  ctx.strokeStyle = hexToRgba(palette.hot, 0.4 + 0.25 * Math.sin(time * 4 + phase));
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(0, -3, 10.5, 0, TAU);
+  ctx.stroke();
+}
+
+function drawCreature(ctx: Ctx, c: CreatureSnapshot, time: number, opts: ArtOptions): void {
+  const palette = IMP_PALETTE[c.kind];
+  const fadeIn = clamp(c.age / 0.35, 0, 1);
+  const fadeOut = clamp(c.timeLeft / 0.55, 0, 1);
+  const alpha = Math.min(fadeIn, fadeOut);
+  if (alpha <= 0.01) return;
+  const bob = Math.sin(time * 3.1 + c.phase) * 3;
+  const flap = Math.sin(time * 10 + c.phase);
+  const scale = 0.62 + 0.38 * fadeIn;
+
+  ctx.save();
+  ctx.translate(c.x, c.y + bob);
+  ctx.globalAlpha = alpha;
+
+  // Ominous aura.
+  const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, c.radius * 2.4);
+  aura.addColorStop(0, hexToRgba(palette.main, 0.3));
+  aura.addColorStop(0.55, hexToRgba(palette.main, 0.11));
+  aura.addColorStop(1, hexToRgba(palette.main, 0));
+  ctx.fillStyle = aura;
+  circle(ctx, 0, 0, c.radius * 2.4);
+  ctx.fill();
+
+  // Remaining lifetime arc under the imp.
+  const life = c.lifetime > 0 ? clamp(c.timeLeft / c.lifetime, 0, 1) : 0;
+  ctx.strokeStyle = hexToRgba(palette.hot, 0.6);
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(0, 0, c.radius + 9, -Math.PI / 2, -Math.PI / 2 + TAU * life);
+  ctx.stroke();
+
+  ctx.scale(scale, scale);
+  withGlow(ctx, palette.main, 16, opts.glow);
+
+  // Spade-tipped tail.
+  ctx.strokeStyle = hexToRgba(palette.main, 0.85);
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(11, 10);
+  ctx.quadraticCurveTo(31, 21, 28, 5 + flap * 4);
+  ctx.stroke();
+  ctx.fillStyle = palette.main;
+  polygonPath(ctx, [
+    { x: 28, y: 1 + flap * 4 },
+    { x: 35, y: 2 + flap * 4 },
+    { x: 28, y: 10 + flap * 4 },
+  ]);
+  ctx.fill();
+
+  drawImpWing(ctx, 1, flap, palette);
+  drawImpWing(ctx, -1, flap, palette);
+
+  ctx.shadowBlur = 0;
+  drawImpHorns(ctx, palette);
+  if (c.kind === 'pyre-imp') drawPyreImpFace(ctx, time, c.phase);
+  else drawVeilImpFace(ctx, time, c.phase);
+
+  ctx.restore();
+}
+
+function drawCreatures(
+  ctx: Ctx,
+  table: TableRuntime,
+  session: GameSession,
+  time: number,
+  opts: ArtOptions,
+): void {
+  if (table.def.id !== 'main') return;
+  for (const c of session.getCreatureSnapshots()) {
+    if (c.active) drawCreature(ctx, c, time, opts);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Main entity pass
 // ---------------------------------------------------------------------------
 
@@ -1104,6 +1411,7 @@ export function drawTableEntities(
   for (const rotor of table.rotors) drawRotor(ctx, rotor, def.theme, opts);
   drawBoss(ctx, table, session, time, opts);
   for (const flipper of table.flippers) drawFlipper(ctx, flipper, table, time, opts);
+  drawCreatures(ctx, table, session, time, opts);
 }
 
 export function drawBalls(
