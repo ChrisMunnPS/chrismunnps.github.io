@@ -34,23 +34,12 @@ when serving the page over HTTP. `JOBVANIA_HOST`, `PORT`, `JOBVANIA_DATA_DIR`
 and `JOBVANIA_TRUST_PROXY` are also supported. Never run the service on a
 public interface without TLS termination and a real secret.
 
-## Screenshots
-
-| Title | Gameplay |
-| --- | --- |
-| ![Jobvania title screen](docs/screenshots/title.png) | ![Jobvania gameplay](docs/screenshots/gameplay.png) |
-
-| Boss encounter | LinkedOut inbox |
-| --- | --- |
-| ![Boss encounter](docs/screenshots/boss.png) | ![LinkedOut inbox](docs/screenshots/linkedout.png) |
-
 ## Controls
 
 | Input | Action |
 | --- | --- |
 | `A` / `D` or `←` / `→` | Move |
 | `W` / `Space` / `↑` | Jump |
-| `S` / `↓` | Drop through upper platform |
 | `J` / `X` | Resume Slam (whip) |
 | `K` / `C` | Use sub-weapon |
 | `Q` / `E` | Cycle sub-weapon |
@@ -82,14 +71,6 @@ Disable rumble or controller prompts in **Settings** if you prefer.
 Touch controls appear automatically on coarse-pointer devices. The game pauses
 on window blur and tab hide, and respects reduced-motion and high-contrast
 settings.
-
-### LinkedOut Inbox
-
-A satirical in-game inbox of fake outreach, accessible from the title screen,
-pause menu and result screens. Messages include CV-writing grifts, fake jobs,
-Geemail-address recruiters, and jobs with no relevance to you at all (Chief
-Synergy Officer, Remote Gondola Operator, etc.). The satire targets the grift
-and the process, never real people. No links, no tracking, no real brands.
 
 ### Feel and readability
 
@@ -141,25 +122,17 @@ Relics: **Salary Transparency** reveals boss health and the pay band;
 
 - **Style chains** — kills within 2.5 seconds stack a combo multiplier; taking
   a ghost hit breaks the chain. The best chain feeds the combo leaderboard.
-- **Drop-through platforms** — hold `S` / `↓` to fall through upper platforms.
 - **One save point per circle** — circles 1–4 each have a single mid-stage
   "RE-SUBMIT" point; the throne has none. Death resumes from that point instead
-  of restarting the whole circle. Clearing a stage restores your will to live.
-- **Recruiter NPC boosts** — a random recruiter drops a helpful power-up before
-  each boss: coffee, clout, contractor armour, or a short speed boost. Clearing a stage restores your will to live.
-- **Recruiter NPC boosts** — a random recruiter drops a helpful power-up before
-  each boss: coffee, clout, contractor armour, or a short speed boost.
+  of restarting the whole circle.
 - **Boss Rush** — all seven interviewers back-to-back in one arena, with its
   own speed board.
 - **Daily Run** — one deterministic UTC seed per day for everyone, with a
   dedicated board. The server rejects scores for the wrong day's seed.
 - **Shareable results** — every result screen can download a canvas scorecard
-  (name, outcome, stats, rank, mode, seed and a random rejection gag) as a PNG.
-  The card uses the full board label, wraps its rejection line inside a padded
-  panel and scales its PNG resolution to the viewport, so text is not clipped
-  on larger screens. Daily runs also produce a `#challenge=daily-YYYY-MM-DD`
-  link: opening it starts the same seeded run for a friend. Both are fully
-  offline and dependency-free.
+  (name, outcome, stats, rank, mode, seed and a rejection gag) as a PNG. Daily
+  runs also produce a `#challenge=daily-YYYY-MM-DD` link: opening it starts the
+  same seeded run for a friend. Both are fully offline and dependency-free.
 
 ### Endings
 
@@ -171,8 +144,8 @@ Relics: **Salary Transparency** reveals boss health and the pay band;
 - **Panel Gauntlet Cleared** — the Boss Rush ending.
 - **Added to Talent Pool** — the death screen, complete with a slowly draining
   will-to-live meter and a 30-letter rotating rejection archive. Each letter
-  addresses you by the display name from Settings and picks a random letter for
-  each death (never the same one twice in a row): the classic "other
+  addresses you by the display name from Settings and cycles deterministically,
+  so repeat deaths give a different polite refusal: the classic "other
   candidates will proceed", total silence on your application, internal
   candidates, hiring freezes, 60,000-person layoffs, AI-first screening,
   seven-years-experience entry-level roles, take-home assignments, vibes-based
@@ -213,7 +186,7 @@ production habits:
   `Permissions-Policy`, `no-store`, and a CORS allowlist that never reflects
   arbitrary origins.
 - **Verification.** `bin/check` runs syntax checks, 34 Node tests (unit plus
-  live HTTP integration), 78 headless Chromium smoke checks, CSP verification
+  live HTTP integration), 61 headless Chromium smoke checks, CSP verification
   and whitespace checks.
 
 ### What anti-cheat does and does not prove
@@ -230,11 +203,10 @@ straightforward. Do not treat a meme-game leaderboard as a security boundary.
 Semantic versioning, `v1.0.0` at launch, `v1.1.0` for the controller and mode
 update, `v1.2.0` for the rejection archive and checkpoint revision, `v1.2.1`
 for the input and submission fixes, `v1.3.0` for game feel, boss tells and
-sharing, `v1.3.1` for immediate display-name saving, `v1.3.2` for scorecard
-layout and random rejection letters, `v1.4.0` for the LinkedOut inbox, `v1.5.0` for balance, recruiter boosts and screenshots. Notable
-changes are recorded in [CHANGELOG.md](CHANGELOG.md) using Keep a Changelog,
-and each release is tagged (`git tag -a v1.5.1 -m "Jobvania v1.5.1"`). The
-in-game footer shows the running version.
+sharing, `v1.3.1` for immediate display-name saving. Notable changes are
+recorded in [CHANGELOG.md](CHANGELOG.md) using Keep a Changelog, and each
+release is tagged (`git tag -a v1.3.1 -m "Jobvania v1.3.1"`). The in-game footer
+shows the running version.
 
 ## Development
 

@@ -11,8 +11,6 @@ Checks:
   - coyote time, jump buffering, hit-stop, knockback, boss tells and parries work
   - scorecards and daily challenge links render without dependencies
   - display names persist from both fields with visible confirmation
-  - scorecards scale to the viewport and rejections randomise without repeats
-  - LinkedOut inbox renders fake Geemail outreach with no real brands
   - corrupt versioned saves, v1 migration and hostile display names are handled
   - the real page's CSP blocks an injected script
 
@@ -79,11 +77,29 @@ TEST = """<script>
     ok('api exposed', !!api);
     var C = api.core;
     ok('title overlay rendered', /BEGIN APPLICATION/.test(document.getElementById('overlay').textContent));
-    ok('title includes LinkedOut inbox', /LINKEDOUT INBOX/.test(document.getElementById('overlay').textContent));
     api.render();
     var titlePixels = document.getElementById('game').getContext('2d').getImageData(480, 452, 1, 1).data;
     ok('title backdrop renders', titlePixels[3] === 255);
     ok('no boot errors', window.__jobErrors.length === 0);
+
+    // LinkedOut Mailbox opens from title and fits within overlay without top cut-off.
+    var mailBtn = null;
+    var tBtns = document.querySelectorAll('#overlay button');
+    for (var mi = 0; mi < tBtns.length; mi++) {
+      if (/LINKEDOUT MAILBOX/.test(tBtns[mi].textContent)) { mailBtn = tBtns[mi]; break; }
+    }
+    ok('linkedout mailbox button present', !!mailBtn);
+    if (mailBtn) {
+      mailBtn.click();
+      var mOverlay = document.getElementById('overlay');
+      var mPanel = mOverlay.querySelector('.panel');
+      ok('mailbox opens with 2026/27 spam', /Specialised CV Writers/i.test(mOverlay.textContent));
+      ok('mailbox fits without top clipping', !!mPanel && mPanel.getBoundingClientRect().top >= mOverlay.getBoundingClientRect().top - 1);
+      var mBack = mOverlay.querySelectorAll('button');
+      for (var mbi = 0; mbi < mBack.length; mbi++) {
+        if (/^BACK$/.test(mBack[mbi].textContent)) { mBack[mbi].click(); break; }
+      }
+    }
 
     // Settings-screen name edits persist immediately, not only on SAVE.
     var titleButtons = document.querySelectorAll('#overlay button');
@@ -139,12 +155,49 @@ TEST = """<script>
     ok('whip knocks enemies back', s.enemies.some(function (e) { return e.knock !== 0; }));
     s.enemies.length = 0;
     api.step(0.08);
-    s.player.weapon = 'darkmode';
+    s.hitStop = 0; s.player.clout = 0; s.player.shootCd = 0; s.shots.length = 0;
     api.key('sub', true); api.step(0.02); api.key('sub', false);
-    ok('paid sub-weapon consumes clout', s.player.clout < 9);
-    api.key('next', true); api.step(0.02); api.key('next', false);
-    api.key('next', true); api.step(0.02); api.key('next', false);
-    ok('weapon cycles', ['reference', 'standup', 'bypass', 'cover', 'referral', 'darkmode'].indexOf(s.player.weapon) !== -1 && s.player.weapon !== 'darkmode');
+    ok('unlimited main firing works at zero clout', s.shots.some(function (sh) { return sh.friendly && sh.kind === 'cover'; }));
+    s.pickups.push({ kind: 'powerup_referral', x: s.player.x, y: s.player.y, t: 0 });
+    api.step(0.02);
+    ok('powerup pickup activates buff', s.player.buffs.referral > 0);
+    s.player.shootCd = 0; s.shots.length = 0;
+    api.key('sub', true); api.step(0.02); api.key('sub', false);
+    ok('referral powerup upgrades shot', s.shots.some(function (sh) { return sh.kind === 'referral'; }));
+
+    // Crouch / ducking, props, recruiters, hazards, pits, and new enemy types.
+    api.step(0.6);
+    api.key('down', true); api.step(0.04);
+    ok('crouching lowers hitbox', s.player.crouching === true && s.player.h === 22);
+    api.key('down', false); api.step(0.04);
+    ok('standing restores hitbox', s.player.crouching === false && s.player.h === 38);
+    ok('stage has pits, hazards, props and recruiter',
+      s.pits.length > 0 && s.hazards.length > 0 && s.props.length > 0 && s.npcs.length > 0);
+    if (s.props.length > 0) {
+      var prop = s.props[0];
+      s.player.x = prop.x - 24; s.player.y = 452 - 38; s.player.dir = 1; s.player.attackCd = 0; s.hitStop = 0;
+      api.key('attack', true); api.step(0.02); api.key('attack', false);
+      ok('whip breaks props', prop.broken === true);
+    }
+    if (s.npcs.length > 0) {
+      var npc = s.npcs[0];
+      s.player.x = npc.x; s.player.y = npc.y; s.hitStop = 0;
+      api.step(0.04);
+      ok('friendly recruiter greets player', npc.greeted === true);
+    }
+    s.hitStop = 0; s.player.attackCd = 0;
+    s.shots.push({ kind: 'paper', x: s.player.x + 28, y: s.player.y + 10, w: 12, h: 12, vx: -50, vy: 0, damage: 1, ghost: false, life: 3, friendly: false, pierce: 0 });
+    var shotCountBefore = s.shots.length;
+    api.key('attack', true); api.step(0.02); api.key('attack', false);
+    ok('whip deflects paper projectiles', s.shots.length < shotCountBefore);
+    api.spawnEnemy('micromanager', s.player.x + 80, 452 - 38);
+    api.spawnEnemy('aiscreener', s.player.x + 120, 452 - 36);
+    api.spawnEnemy('cvgrifter', s.player.x + 150, 452 - 38);
+    ok('micromanager, aiscreener and cvgrifter spawn with distinct stats',
+      s.enemies.some(function (e) { return e.type === 'micromanager' && e.maxHp === 11; }) &&
+      s.enemies.some(function (e) { return e.type === 'aiscreener' && e.maxHp === 14; }) &&
+      s.enemies.some(function (e) { return e.type === 'cvgrifter' && e.maxHp === 10; }));
+    s.enemies.length = 0;
 
     var run = { board: 'streak', mode: 'classic', seed: 12345, day: '', durationMs: 35000,
       events: [{ t: 1000, type: 'kill' }, { t: 30000, type: 'kill' }], version: C.VERSION };
@@ -233,19 +286,10 @@ TEST = """<script>
 
     api.start();
     var fresh = api.state;
-    fresh.player.clout = 9;
-    for (var wi = 0; wi < 5; wi++) { api.key('next', true); api.step(0.02); api.key('next', false); }
-    ok('six sub-weapons reachable', fresh.player.weapon === 'bypass');
-    api.key('sub', true); api.step(0.02); api.key('sub', false);
-    ok('bypass casts', fresh.player.clout < 9);
-    fresh.player.will = 3; fresh.player.maxWill = 8;
-    fresh.checkpointX = 72; fresh.checkpointIndex = 0;
-    fresh.stage = 0; fresh.enemies.length = 0; fresh.boss = null; fresh.bossTriggered = true;
-    fresh.hitStop = 0; fresh.screen = 'playing';
-    fresh.player.x = fresh.worldWidth - 10;
+    fresh.player.clout = 8; fresh.player.buffs.bypass = 0;
+    fresh.pickups.push({ kind: 'clout_orb', x: fresh.player.x, y: fresh.player.y, t: 0 });
     api.step(0.02);
-    ok('stage clear restores will', fresh.stage === 1 && fresh.player.will === fresh.player.maxWill);
-
+    ok('full clout triggers powerup overdrive', fresh.player.clout === 0);
     fresh.enemies.length = 0;
     api.step(0.12);
     ok('one checkpoint per stage', fresh.checkpoints.length === 1);
@@ -257,44 +301,19 @@ TEST = """<script>
     api.step(0.2);
     ok('style combo decays', fresh.combo === 0);
 
-    // Unlimited low-damage shots: no clout spent.
-    api.start();
-    var shoot = api.state;
-    shoot.player.clout = 0; shoot.player.weapon = 'cover'; shoot.player.attackCd = 0;
-    api.key('sub', true); api.step(0.02); api.key('sub', false);
-    var cover = shoot.shots.filter(function (shot) { return shot.kind === 'cover'; })[0];
-    ok('cover letter fires without clout', !!cover && shoot.player.clout === 0);
-    ok('cover letter damage is low', !!cover && cover.damage <= 2);
-
-    // Upper platforms are pass-through when holding down.
-    shoot.platforms = [{ x: 0, y: 452, w: 2000, h: 88 }, { x: 200, y: 340, w: 140, h: 14 }];
-    shoot.player.x = 230; shoot.player.y = 300; shoot.player.vy = 120; shoot.player.onGround = false;
-    api.key('down', true); api.step(0.1); api.key('down', false);
-    ok('player can drop through upper platform', shoot.player.y > 300);
-
-    // Recruiter NPC boost appears before a boss.
-    shoot.stage = 0; shoot.boss = null; shoot.bossTriggered = false; shoot.recruiterBoosted = false;
-    shoot.player.x = shoot.worldWidth - 950;
-    api.step(0.02);
-    ok('recruiter boost spawns before boss', shoot.pickups.some(function (p) { return p.kind === 'boost'; }) && !!shoot.boss);
-    var boost = shoot.pickups.filter(function (p) { return p.kind === 'boost'; })[0];
-    shoot.player.x = boost.x; shoot.player.y = boost.y - 20; shoot.player.will = 3;
-    api.step(0.02);
-    ok('recruiter boost can be collected', shoot.pickups.every(function (p) { return p.kind !== 'boost'; }));
-
     api.setName('Ada Lovelace');
     api.start();
     api.die();
-    var letterA = document.getElementById('overlay').textContent;
-    var rejectionA = api.state.rejectionIndex;
+    var deadOv = document.getElementById('overlay');
+    var deadPanel = deadOv.querySelector('.panel');
+    ok('dead screen fits without top clipping', !!deadPanel && deadPanel.getBoundingClientRect().top >= deadOv.getBoundingClientRect().top - 1);
+    var letterA = deadOv.textContent;
     ok('letter addresses the player', /Ada Lovelace/.test(letterA) && /application|position|role/i.test(letterA));
     ok('letter has no raw placeholders', !/[{]name[}]|[{]stage[}]/.test(letterA));
     api.restart();
     api.die();
     var letterB = document.getElementById('overlay').textContent;
     ok('rejection letters vary', letterA !== letterB);
-    ok('rejection is random and does not repeat immediately', rejectionA >= 0 &&
-      rejectionA < 30 && api.state.rejectionIndex !== rejectionA);
 
     var nameField = document.querySelector('#overlay input[type="text"]');
     ok('name field present', !!nameField);
@@ -333,71 +352,12 @@ TEST = """<script>
     }
     var card = api.scorecardUrl();
     ok('scorecard renders', /^data:image[/]png;base64,/.test(card) && card.length > 2000);
-    ok('scorecard scales with the viewport',
-      api.scorecardSize(390, 844).w === 480 && api.scorecardSize(1200, 900).w === 720 &&
-      api.scorecardSize(1200, 900).h === 930);
-    var cardInfo = api.scorecardInfo();
-    ok('scorecard keeps the full board label', !!cardInfo && /WITHOUT GHOSTING/.test(cardInfo.board));
-    ok('scorecard gag is stable per result', !!cardInfo && cardInfo.gag === api.scorecardInfo().gag);
     var saveCard = null;
     overlayButtons = document.querySelectorAll('#overlay button');
     for (var bi3 = 0; bi3 < overlayButtons.length; bi3++) {
       if (/SAVE SCORECARD/.test(overlayButtons[bi3].textContent)) saveCard = overlayButtons[bi3];
     }
     ok('scorecard button present', !!saveCard);
-
-    var linkedOutBtn = null;
-    overlayButtons = document.querySelectorAll('#overlay button');
-    for (var lo = 0; lo < overlayButtons.length; lo++) {
-      if (/LINKEDOUT INBOX/.test(overlayButtons[lo].textContent)) linkedOutBtn = overlayButtons[lo];
-    }
-    ok('LinkedOut button present', !!linkedOutBtn);
-    if (linkedOutBtn) {
-      linkedOutBtn.click();
-      var inboxText = document.getElementById('overlay').textContent;
-      ok('LinkedOut inbox renders', /LinkedOut.*Inbox/i.test(inboxText));
-      ok('LinkedOut uses Geemail', /@geemail[.]com/.test(inboxText));
-      ok('LinkedOut avoids real brands', !/LinkedIn|Gmail/i.test(inboxText));
-      ok('LinkedOut tags fake outreach', /FAKE JOB|CV WRITING SERVICE|GEEMAIL OUTREACH|NO RELEVANCE/.test(inboxText));
-      var nextMsg = null;
-      var inboxButtons = document.querySelectorAll('#overlay button');
-      for (var ib = 0; ib < inboxButtons.length; ib++) {
-        if (/NEXT MESSAGE/.test(inboxButtons[ib].textContent)) nextMsg = inboxButtons[ib];
-      }
-      if (nextMsg) nextMsg.click();
-      var inboxButtons2 = document.querySelectorAll('#overlay button');
-      for (var ib2 = 0; ib2 < inboxButtons2.length; ib2++) {
-        if (/BACK/.test(inboxButtons2[ib2].textContent)) { inboxButtons2[ib2].click(); break; }
-      }
-      ok('LinkedOut back returns to result screen', /APPLICATION REJECTED|Talent Pool/i.test(document.getElementById('overlay').textContent));
-    }
-
-    // Classic campaign win shows a hold/budget message and advances difficulty.
-    api.start();
-    var camp = api.state;
-    camp.mode = 'classic';
-    camp.difficulty = 'normal';
-    camp.stage = 4;
-    camp.boss = null;
-    camp.bossTriggered = true;
-    camp.player.x = camp.worldWidth - 50;
-    api.step(0.02);
-    ok('campaign screen shown', camp.screen === 'campaign' && !document.getElementById('overlay').hidden);
-    var campText = document.getElementById('overlay').textContent;
-    ok('campaign has hold message', /hold|budget|pause|freeze|headcount|reallocated/i.test(campText));
-    ok('campaign offers medium next', /MEDIUM/.test(campText));
-    var continueBtn = null;
-    var campBtns = document.querySelectorAll('#overlay button');
-    for (var cb = 0; cb < campBtns.length; cb++) { if (/CONTINUE/.test(campBtns[cb].textContent)) continueBtn = campBtns[cb]; }
-    ok('campaign continue present', !!continueBtn);
-    if (continueBtn) continueBtn.click();
-    ok('campaign continues to medium', api.state.screen === 'playing' && api.state.difficulty === 'medium');
-    // Finish medium -> hard.
-    api.state.mode = 'classic'; api.state.difficulty = 'medium'; api.state.stage = 4;
-    api.state.boss = null; api.state.bossTriggered = true;
-    api.state.player.x = api.state.worldWidth - 50;
-    api.step(0.02);
-    ok('medium leads to hard prompt', api.state.screen === 'campaign' && /HARD/.test(document.getElementById('overlay').textContent));
 
     api.startMode('daily');
     api.die();

@@ -13,7 +13,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var VERSION = '1.5.1';
+  var VERSION = '1.3.1';
   var SAVE_SCHEMA = 2;
   var EVENT_SCHEMA = 2;
 
@@ -247,6 +247,7 @@
       coffee: safeInt(data.coffee, 1, 0, 9),
       seed: safeInt(data.seed, 1, 1, 0xffffffff),
       mode: MODES.indexOf(data.mode) === -1 ? 'classic' : data.mode,
+      difficulty: safeInt(data.difficulty, 0, 0, 2),
       day: typeof data.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.day) ? data.day : '',
       bestCombo: safeInt(data.bestCombo, 0, 0, 999),
       offerSeen: Boolean(data.offerSeen)
@@ -267,8 +268,7 @@
       highContrast: Boolean(data.highContrast),
       rumble: Boolean(data.rumble),
       gamepadPrompts: Boolean(data.gamepadPrompts),
-      name: sanitizeName(data.name),
-      linkedOutUnread: safeInt(data.linkedOutUnread, 0, 0, 99)
+      name: sanitizeName(data.name)
     });
   }
 
