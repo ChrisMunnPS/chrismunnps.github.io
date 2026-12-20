@@ -153,11 +153,11 @@
     { Name: 'GetAdapter', Stack: 'networking \u00b7 diagnostics', Category: 'infra' },
     { Name: 'Microsoft Practice Exams', Stack: 'live site \u00b7 education', Category: 'apps' },
     { Name: 'Pulseboard', Stack: 'TypeScript \u00b7 in progress', Category: 'apps' },
-    { Name: 'Hyperdrop', Stack: 'game \u00b7 canvas', Category: 'apps' },
-    { Name: 'Jobvania', Stack: 'game \u00b7 satire', Category: 'apps' },
-    { Name: 'Sudoku', Stack: 'game \u00b7 puzzle', Category: 'apps' },
-    { Name: 'Nebula Strike', Stack: 'game \u00b7 arcade', Category: 'apps' },
-    { Name: 'Netherforge', Stack: 'game \u00b7 pinball', Category: 'apps' }
+    { Name: 'Hyperdrop', Stack: 'game \u00b7 canvas', Category: 'games' },
+    { Name: 'Jobvania', Stack: 'game \u00b7 satire', Category: 'games' },
+    { Name: 'Sudoku', Stack: 'game \u00b7 puzzle', Category: 'games' },
+    { Name: 'Nebula Strike', Stack: 'game \u00b7 arcade', Category: 'games' },
+    { Name: 'Netherforge', Stack: 'game \u00b7 pinball', Category: 'games' }
   ];
 
   var SKILLS = [
@@ -205,8 +205,8 @@
       examples: ['Get-Certification', 'Get-Certification | Sort-Object Date -Descending']
     },
     'get-project': {
-      usage: 'Get-Project [-Category <infra|apps>] [<name>]',
-      examples: ['Get-Project', 'Get-Project apps', 'Get-Project pulseboard | Format-List']
+      usage: 'Get-Project [-Category <infra|apps|games>] [<name>]',
+      examples: ['Get-Project', 'Get-Project apps', 'Get-Project games', 'Get-Project pulseboard | Format-List']
     },
     'get-content': {
       usage: 'Get-Content <focus.txt|about.txt|contact.txt>',
@@ -1127,9 +1127,10 @@
         }
         if (p.flags.infra) rows = rows.filter(function (r) { return r.Category === 'infra'; });
         if (p.flags.apps) rows = rows.filter(function (r) { return r.Category === 'apps'; });
+        if (p.flags.games) rows = rows.filter(function (r) { return r.Category === 'games'; });
         if (p.positional.length) {
           var query = p.positional.join(' ').toLowerCase();
-          if (query === 'infra' || query === 'apps') {
+          if (query === 'infra' || query === 'apps' || query === 'games') {
             rows = rows.filter(function (r) { return r.Category === query; });
           } else {
             rows = rows.filter(function (r) { return r.Name.toLowerCase().indexOf(query) > -1; });
@@ -1803,7 +1804,7 @@
     if (key === 'get-content') return ['focus.txt', 'about.txt', 'contact.txt'];
     if (key === 'set-theme') return ['light', 'dark'];
     if (key === 'get-project') {
-      return ['infra', 'apps'].concat(PROJECTS.map(function (project) { return project.Name; }));
+      return ['infra', 'apps', 'games'].concat(PROJECTS.map(function (project) { return project.Name; }));
     }
     if (key === 'get-help') return completionPool();
     return [];
