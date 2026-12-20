@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TableRuntime } from '../src/game/TableRuntime';
+import { BONUS_TABLE } from '../src/game/tables/bonusTable';
 import { MAIN_TABLE } from '../src/game/tables/mainTable';
 import { Ball } from '../src/physics/Ball';
 import { makeCircle, makeSegment } from '../src/physics/colliders';
@@ -470,6 +471,65 @@ describe('anti-stall physics regressions', () => {
       expect(run.drainedAt, `${c.label} drain time`).toBeLessThan(c.limit);
       expect(slingHits, `${c.label} sling contacts`).toBeLessThanOrEqual(10);
     }
+  });
+
+  function runBonus(
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    flipperPulseAt?: number,
+    seconds = 7,
+  ): { drainedAt: number; x: number; y: number; minY: number; touched: boolean } {
+    const table = new TableRuntime(BONUS_TABLE);
+    table.reset();
+    const ball = table.addBall(1, x, y, vx, vy);
+    let minY = y;
+    let touched = false;
+    for (let i = 0; i < Math.round(seconds / STEP); i += 1) {
+      if (flipperPulseAt !== undefined) {
+        const t = i * STEP;
+        table.setFlippers('left', t >= flipperPulseAt && t < flipperPulseAt + 0.25);
+      }
+      table.world.step(table.balls, STEP);
+      minY = Math.min(minY, ball.y);
+      if (ball.touchingFlipper) touched = true;
+      for (const ev of table.world.drainEvents()) {
+        if (ev.type === 'drain') {
+          return { drainedAt: i * STEP, x: ball.x, y: ball.y, minY, touched };
+        }
+      }
+    }
+    return { drainedAt: -1, x: ball.x, y: ball.y, minY, touched };
+  }
+
+  it('drains Null Vault outlane balls instead of trapping them behind the flippers', () => {
+    const leftStarts: [number, number, number, number][] = [
+      [30, 640, 80, 30],
+      [45, 600, 40, 60],
+    ];
+    for (const x of [36, 52, 68, 84, 100, 116]) {
+      for (const y of [620, 640, 660, 680, 700]) leftStarts.push([x, y, 0, 0]);
+    }
+    for (const [x, y, vx, vy] of leftStarts) {
+      for (const [label, mirrored] of [
+        ['left', false],
+        ['right', true],
+      ] as const) {
+        const sx = mirrored ? BONUS_TABLE.width - x : x;
+        const svx = mirrored ? -vx : vx;
+        const run = runBonus(sx, y, svx, vy);
+        const tag = `${label} outlane start ${x},${y}`;
+        expect(run.drainedAt, `${tag} should drain`).toBeGreaterThanOrEqual(0);
+        expect(run.drainedAt, `${tag} drain time`).toBeLessThan(5);
+      }
+    }
+  });
+
+  it('can flip a Null Vault ball resting on the lowered flipper', () => {
+    const run = runBonus(196, 725, 0, 0, 0.3, 2);
+    expect(run.touched, 'ball should settle on the left flipper').toBe(true);
+    expect(run.minY, 'flipper should launch the ball upward').toBeLessThan(600);
   });
 
   it('fatigues rapid sling volleys after four kicks so a trapped ball settles', () => {

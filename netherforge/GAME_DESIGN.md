@@ -1,6 +1,6 @@
 # Game Design — NETHERFORGE: Rite of the Hollow Star
 
-This document is the working rulebook for version 1.1.0. All numbers below are the values used by the simulation (`src/game/GameSession.ts`, `src/game/Scoring.ts`, `src/game/tables/*`) unless marked otherwise.
+This document is the working rulebook for version 1.1.1. All numbers below are the values used by the simulation (`src/game/GameSession.ts`, `src/game/Scoring.ts`, `src/game/tables/*`) unless marked otherwise.
 
 ## 1. Fantasy and pitch
 
@@ -43,8 +43,9 @@ A self-contained arena with its own ball, flippers and music. There is no plunge
 | Vault Core     | 1     | Bumper at (240, 265)                                     | 2,500       |
 | Soul Shards    | 4     | Targets at (76, 492), (180, 540), (300, 540), (404, 492) | 1,500       |
 | Vault Slings   | 2     | Lower left/right                                         | 150         |
-| Vault Flippers | 2     | Pivots at (158, 700) and (322, 700)                      | —           |
+| Vault Flippers | 2     | Pivots at (158, 720) and (322, 720)                      | -           |
 
+- The outlane funnels run from (20, 652) to (134, 704) and from (460, 652) to (346, 704). Both flippers pivot at y = 720, 16 units below the funnel lips, so a ball rolling down either outlane falls through the open throat beside the bat base and drains instead of resting in a pocket behind the flipper (fixed in 1.1.1).
 - Bonus timer: **22 seconds**.
 - Soul Shards disable on hit and recharge after **1.5 seconds**, so they can be farmed during the window.
 - All bonus scoring uses the active combo/multiplier but never feeds the end-of-ball bonus bank (`bank: false`). Earned bonus points are tracked separately for the `Bonus haul` summary.
@@ -276,11 +277,12 @@ Scaling is absolute for the current cycle, not cumulative per event. Continuing 
 - **Cycle scaling** is deliberately modest (+8% kicks, +12% rotor speed, +2 HP / -2 s boss, -0.2 s Cinder relight) so cycle 4-5 is a real achievement without becoming random.
 - **Anti-stall physics (1.1.0):** Pyre Bumper crown hits receive a deterministic ±48 sideways bias (`|nx| < 0.12` and `ny < -0.9`), slingshot volleys drop to restitution 0.14 with no kick after four driven hits inside 1.25 seconds, and non-sling hits clear the volley. These are engine rules in `World`, not per-table hacks, and deterministic tests in `tests/physics.test.ts` pin the crown drop, real-table sling-zone drains and sling fatigue. A 7,200-start deterministic sweep (grid plus seeded random trajectories on the final geometry) drained every run.
 - **Lower-table symmetry (1.1.0):** the walls at x = 20 and x = 434 put the centre line at x = 227, fixing the earlier 240-centred layout. Every symmetric feature mirrors about that line and `tests/table.test.ts` locks the invariants: 108-unit wall-to-bumper gaps, 33-unit inter-bumper gaps, mirrored Cinder / Eclipse / Hollow banks, slings, main and mini flippers, rotor, altar, return spawn and multiball spawns. The launch lane and warp conduit remain intentionally asymmetric.
+- **Null Vault outlanes (1.1.1):** both vault flippers pivot at y = 720, 16 units below the outlane funnel lips at y = 704. The earlier y = 700 pivots left a narrow pocket between funnel tip and bat base where slow balls settled while still touching the flipper (so the generic stuck-ball nudge skipped them). The lower pivot opens a 9.8-unit clearance for the ball to fall through, and the rest position still leaves a 24-unit centre drain gap. `tests/physics.test.ts` sweeps both outlanes and checks the lowered flipper can launch a resting ball; `tests/table.test.ts` pins the mirrored vault geometry.
 - **Imp economy:** 1,500 / 2,500 bounties roughly match a pair of bank targets and scale with the live combo/multiplier, but imps appear only while a ball is in play, cap at two loose at once and never physically obstruct the ball, so they add chase targets without making the table easier to stall or harder to drain.
 
-## 13. Future direction (post-1.1.0)
+## 13. Future direction (post-1.1.1)
 
-See the roadmap section in the README/CHANGELOG for what shipped. Candidate future work, not in 1.1.0:
+See the roadmap section in the README/CHANGELOG for what shipped. Candidate future work, not in 1.1.1:
 
 - Additional tables or a selectable Seeker loadout/table rule set.
 - Daily/local challenge seeds and score export/import.

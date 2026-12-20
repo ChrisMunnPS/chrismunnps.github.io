@@ -115,6 +115,28 @@ describe('main table geometry', () => {
   });
 });
 
+describe('bonus table geometry', () => {
+  it('mirrors the vault outlanes and seats the flippers below the funnel lips', () => {
+    const leftFunnel = byId(BONUS_TABLE.segments, 'vault-funnel-left');
+    const rightFunnel = byId(BONUS_TABLE.segments, 'vault-funnel-right');
+    expect(leftFunnel.ax + rightFunnel.ax).toBe(BONUS_TABLE.width);
+    expect(leftFunnel.bx + rightFunnel.bx).toBe(BONUS_TABLE.width);
+    expect(leftFunnel.ay).toBe(rightFunnel.ay);
+    expect(leftFunnel.by).toBe(rightFunnel.by);
+
+    const left = byId(BONUS_TABLE.flippers, 'vault-flipper-left');
+    const right = byId(BONUS_TABLE.flippers, 'vault-flipper-right');
+    expect(left.pivotX + right.pivotX).toBe(BONUS_TABLE.width);
+    expect(left.pivotY).toBe(right.pivotY);
+    expect(left.length).toBe(right.length);
+    expect(right.restAngle).toBeCloseTo(Math.PI - left.restAngle, 9);
+    expect(right.activeAngle).toBeCloseTo(Math.PI - left.activeAngle, 9);
+    // The pivot sits below the funnel lip so an outlane ball rolls off and drains
+    // instead of wedging in the pocket behind the bat base.
+    expect(left.pivotY - leftFunnel.by).toBeGreaterThanOrEqual(16);
+  });
+});
+
 describe('imp definitions', () => {
   it('defines distinct original species that stay inside the playfield', () => {
     const defs = MAIN_TABLE.creatures;

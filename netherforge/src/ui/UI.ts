@@ -278,7 +278,7 @@ export class UI {
         this.leftHud.root,
         h('div', { cls: 'rail-stamp' }, [
           h('span', { text: 'NETHERFORGE PINBALL' }),
-          h('span', { text: 'BUILD 1.1.0 \u00b7 RITE OF THE HOLLOW STAR' }),
+          h('span', { text: 'BUILD 1.1.1 \u00b7 RITE OF THE HOLLOW STAR' }),
         ]),
       ],
     );
@@ -661,7 +661,7 @@ export class UI {
       ]),
       h('dl', { cls: 'fact-list' }, [
         h('dt', { text: 'VERSION' }),
-        h('dd', { text: '1.1.0 \u2014 "Imps" release' }),
+        h('dd', { text: '1.1.1 \u2014 "Imps" release' }),
         h('dt', { text: 'STACK' }),
         h('dd', { text: 'TypeScript, HTML5 Canvas 2D, Web Audio, DOM overlays, Vite' }),
         h('dt', { text: 'CONTROLS' }),

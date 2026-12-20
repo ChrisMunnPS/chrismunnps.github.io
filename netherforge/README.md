@@ -8,7 +8,7 @@ Everything is original and self-contained: the art is drawn procedurally on a 2D
 - **Platform:** modern desktop browsers (keyboard or standard-mapped controller); responsive cabinet layout scales down to phones for menu/HUD use
 - **Stack:** TypeScript, HTML5 Canvas 2D, Web Audio, DOM overlays, Vite
 - **Runtime dependencies:** none
-- **Version:** 1.1.0
+- **Version:** 1.1.1
 
 ## Features
 
@@ -86,7 +86,7 @@ Full rules, target values, timing windows and design rationale are in [GAME_DESI
 | `npm run lint`          | ESLint over source, tests, configs and scripts                             |
 | `npm run format`        | Prettier write                                                             |
 | `npm run format:check`  | Prettier check                                                             |
-| `npm test`              | Vitest unit suite (164 tests in 8 files)                                   |
+| `npm test`              | Vitest unit suite (167 tests in 8 files)                                   |
 | `npm run test:watch`    | Vitest watch mode                                                          |
 | `npm run test:coverage` | Unit coverage report (text + HTML in `coverage/`)                          |
 | `npm run smoke`         | Build-dependent browser smoke test (see below)                             |
@@ -147,7 +147,7 @@ netherforge-pinball/
 │  ├─ audio/                  AudioEngine + original procedural tracks
 │  ├─ render/                 canvas Renderer, procedural table/entity art, art utils
 │  └─ ui/                     DOM UI screens, HUD, safe DOM helpers
-├─ tests/                     8 Vitest suites (164 tests)
+├─ tests/                     8 Vitest suites (167 tests)
 ├─ scripts/smoke.mjs          browser smoke test
 └─ dist/                      single-file production build output (generated, git-ignored)
 ```
@@ -157,7 +157,7 @@ Detailed module responsibilities and data flow are in [ARCHITECTURE.md](ARCHITEC
 ## Testing and quality gates
 
 ```bash
-npm run verify       # typecheck + lint + 164 unit tests + production build
+npm run verify       # typecheck + lint + 167 unit tests + production build
 npm run build && npm run smoke
 npm audit            # 0 vulnerabilities at release
 ```
@@ -171,7 +171,7 @@ npm audit            # 0 vulnerabilities at release
 - Chromium-based browsers (Edge, Chrome, Chromium), Firefox and Safari are supported targets for the technologies used (Canvas 2D, Web Audio, DOM). Release verification was run on Microsoft Edge (Chromium).
 - Web Audio is required for sound; if it is unavailable the game continues silently.
 - A connected controller must expose the W3C **standard** gamepad mapping for the default button indices. Both analog triggers and digital trigger fallbacks are handled.
-- The cabinet has responsive breakpoints for tablet and phone widths. Gameplay requires a keyboard or controller and a landscape/portrait screen large enough for the playfield; touch controls are not part of the 1.1.0 release.
+- The cabinet has responsive breakpoints for tablet and phone widths. Gameplay requires a keyboard or controller and a landscape/portrait screen large enough for the playfield; touch controls are not part of the 1.1.x release.
 
 ## Deployment
 
@@ -183,9 +183,9 @@ All data is local to the browser profile; there is no backend, account system, t
 
 ## Roadmap
 
-**Shipped through 1.1.0:** the full NETHERFORGE table, The Null Vault bonus stage, The Hollow Star boss and cycle scaling, Forge Multiball, skill shot and hidden cache, combo/multiplier and end-of-ball bank scoring, ball save and tilt, keyboard and controller play with remapping and a live pad monitor, procedural art and audio, accessibility options, persistence, leaderboard, tests and documentation. Version 1.0.1 added a standalone single-file build (playable straight from disk) and fixed mid-size and compact layout issues; 1.0.2 makes the repository-root `index.html` forward to the built game when opened from disk. Version 1.1.0 adds roaming Pyre and Veil Imps, mirrors the lower playfield about x = 227 with equal left/right and inter-bumper gaps, and fixes the perpetual Pyre Bumper and sling-volley bounce loops.
+**Shipped through 1.1.1:** the full NETHERFORGE table, The Null Vault bonus stage, The Hollow Star boss and cycle scaling, Forge Multiball, skill shot and hidden cache, combo/multiplier and end-of-ball bank scoring, ball save and tilt, keyboard and controller play with remapping and a live pad monitor, procedural art and audio, accessibility options, persistence, leaderboard, tests and documentation. Version 1.0.1 added a standalone single-file build (playable straight from disk) and fixed mid-size and compact layout issues; 1.0.2 makes the repository-root `index.html` forward to the built game when opened from disk. Version 1.1.0 adds roaming Pyre and Veil Imps, mirrors the lower playfield about x = 227 with equal left/right and inter-bumper gaps, and fixes the perpetual Pyre Bumper and sling-volley bounce loops. Version 1.1.1 lowers the Null Vault flipper pivots below the outlane funnel lips so bonus outlane balls drain cleanly instead of lodging behind the flippers.
 
-**Planned / under consideration after 1.1.0** (not commitments and not in the current build):
+**Planned / under consideration after 1.1.1** (not commitments and not in the current build):
 
 - Touch-friendly on-screen flipper zones for phone play.
 - Additional tables or selectable Seeker rule sets.

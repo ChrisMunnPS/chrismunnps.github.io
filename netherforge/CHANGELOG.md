@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 Nothing yet.
 
+## 1.1.1 - 2026-12-20
+
+### Fixed
+
+- **Null Vault outlane trap.** The bonus stage's two flippers now pivot at (158, 720) and (322, 720) instead of y = 700, seating each bat 16 units below the outlane funnel lip at y = 704. Before, a slow ball rolling down either outlane could wedge in the pocket between the funnel tip and the flipper base, touching the flipper so the stuck-ball rescue never fired and leaving the bonus unplayable until the timer expired. With the lower pivot the outlane throat stays open and the ball drops through to the drain. `tests/physics.test.ts` sweeps both Null Vault outlanes and checks that the lowered flipper can still launch a ball; `tests/table.test.ts` pins the mirrored vault geometry and pivot clearance.
+
+### Changed
+
+- Version bumped to **1.1.1 "Imps" patch release**. Unit suite grows to **167 tests across 8 files**.
+
 ## 1.1.0 - 2026-12-19
 
 ### Added

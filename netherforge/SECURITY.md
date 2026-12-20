@@ -98,7 +98,7 @@ Why each choice exists:
 
 - **Runtime dependencies: none.** Everything shipped to the browser is first-party source compiled by Vite.
 - **Dev dependencies only:** TypeScript, Vite, Vitest + v8 coverage, ESLint + typescript-eslint, Prettier, `playwright-core`, `@types/node`. They are not part of `dist/`.
-- `package-lock.json` is committed so installs are reproducible (`npm ci`). `npm audit` reported zero known vulnerabilities at the 1.0.0, 1.0.1, 1.0.2 and 1.1.0 releases; re-run it on every dependency update.
+- `package-lock.json` is committed so installs are reproducible (`npm ci`). `npm audit` reported zero known vulnerabilities at the 1.0.0, 1.0.1, 1.0.2, 1.1.0 and 1.1.1 releases; re-run it on every dependency update.
 - The smoke test uses the locally installed Edge/Chrome through `playwright-core`; no browser binaries or remote content are downloaded at test time.
 - Build output is static and self-contained: a single `dist/index.html` with the JS entry and CSS inlined and a CSP script hash added by `singleFileBuild()` in `vite.config.ts`; no `assets/` directory, no source maps in production (`sourcemap: false`), no `.env` files or secrets. The plugin fails the build if extra assets or unexpected tags would be left behind, and it escapes any `</script` sequence in the JS before inlining.
 
@@ -126,7 +126,7 @@ Notes:
 
 - Drop `X-Frame-Options` only if you prefer `frame-ancestors` alone; keeping both is harmless for current browsers.
 - If you leave the meta tag in place as well, the browser enforces the intersection of the two policies. Making `connect-src 'self'` stricter on the server is compatible with production because there are no runtime WebSocket/fetch calls. Keep any `script-src` in the header at least as permissive as the meta hash, or omit `script-src` by sending only `frame-ancestors 'none'` in the header.
-- Serve the single `dist/index.html` with `no-cache` or a short max-age so updates are picked up; there are no separate hashed assets to cache. Enabling gzip or Brotli is worthwhile: at the 1.1.0 release the file is about 219 kB raw and about 64 kB gzipped.
+- Serve the single `dist/index.html` with `no-cache` or a short max-age so updates are picked up; there are no separate hashed assets to cache. Enabling gzip or Brotli is worthwhile: at the 1.1.1 release the file is about 219 kB raw and about 64 kB gzipped.
 - Do not add `unsafe-eval` or weaken `script-src` to make tooling work on production; keep tooling on the local dev server.
 
 ## Security testing and verification
