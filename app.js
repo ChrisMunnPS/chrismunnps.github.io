@@ -120,6 +120,7 @@
   syncExamCopy();
 
   var CERTS = [
+    { Code: 'SC-300', Name: 'Identity and Access Administrator Associate', Date: '2026-12', Status: 'Active' },
     { Code: 'AZ-104', Name: 'Azure Administrator Associate', Date: '2025-09', Status: 'Renewed' },
     { Code: 'AZ-900', Name: 'Azure Fundamentals', Date: '2024-08', Status: 'Active' },
     { Code: 'SC-900', Name: 'Security, Compliance & Identity Fundamentals', Date: '2024-07', Status: 'Active' },
@@ -151,6 +152,7 @@
     { Name: 'AD Flag Scanner', Stack: 'security \u00b7 audit', Category: 'infra' },
     { Name: 'ClearLogs', Stack: 'Windows \u00b7 compliance', Category: 'infra' },
     { Name: 'GetAdapter', Stack: 'networking \u00b7 diagnostics', Category: 'infra' },
+    { Name: 'M365 User Deprovisioning', Stack: 'PowerShell \u00b7 WPF \u00b7 M365', Category: 'infra' },
     { Name: 'Microsoft Practice Exams', Stack: 'live site \u00b7 education', Category: 'apps' },
     { Name: 'Pulseboard', Stack: 'TypeScript \u00b7 in progress', Category: 'apps' },
     { Name: 'Hyperdrop', Stack: 'game \u00b7 canvas', Category: 'games' },
