@@ -153,6 +153,7 @@
     { Name: 'ClearLogs', Stack: 'Windows \u00b7 compliance', Category: 'infra' },
     { Name: 'GetAdapter', Stack: 'networking \u00b7 diagnostics', Category: 'infra' },
     { Name: 'M365 User Deprovisioning', Stack: 'PowerShell \u00b7 WPF \u00b7 M365', Category: 'infra' },
+    { Name: 'Tenant Config Report', Stack: 'PowerShell \u00b7 Graph \u00b7 M365', Category: 'infra' },
     { Name: 'Microsoft Practice Exams', Stack: 'live site \u00b7 education', Category: 'apps' },
     { Name: 'Pulseboard', Stack: 'TypeScript \u00b7 in progress', Category: 'apps' },
     { Name: 'Hyperdrop', Stack: 'game \u00b7 canvas', Category: 'games' },
