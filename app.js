@@ -144,6 +144,9 @@
   ];
 
   var PROJECTS = [
+    { Name: 'Tenant Config Report', Stack: 'PowerShell \u00b7 Graph \u00b7 M365', Category: 'infra' },
+    { Name: 'Conditional Access Analyzer', Stack: 'PowerShell \u00b7 WPF \u00b7 Entra ID', Category: 'infra' },
+    { Name: 'M365 User Deprovisioning', Stack: 'PowerShell \u00b7 WPF \u00b7 M365', Category: 'infra' },
     { Name: 'Event Log Viewer v2.0', Stack: 'PowerShell \u00b7 WPF \u00b7 DFIR', Category: 'infra' },
     { Name: 'AD Health Monitor', Stack: 'Active Directory \u00b7 monitoring', Category: 'infra' },
     { Name: 'Windows 11 + M365 Lab Kit', Stack: 'Intune \u00b7 Entra ID \u00b7 lab', Category: 'infra' },
@@ -152,8 +155,6 @@
     { Name: 'AD Flag Scanner', Stack: 'security \u00b7 audit', Category: 'infra' },
     { Name: 'ClearLogs', Stack: 'Windows \u00b7 compliance', Category: 'infra' },
     { Name: 'GetAdapter', Stack: 'networking \u00b7 diagnostics', Category: 'infra' },
-    { Name: 'M365 User Deprovisioning', Stack: 'PowerShell \u00b7 WPF \u00b7 M365', Category: 'infra' },
-    { Name: 'Tenant Config Report', Stack: 'PowerShell \u00b7 Graph \u00b7 M365', Category: 'infra' },
     { Name: 'Microsoft Practice Exams', Stack: 'live site \u00b7 education', Category: 'apps' },
     { Name: 'Pulseboard', Stack: 'TypeScript \u00b7 in progress', Category: 'apps' },
     { Name: 'Hyperdrop', Stack: 'game \u00b7 canvas', Category: 'games' },
