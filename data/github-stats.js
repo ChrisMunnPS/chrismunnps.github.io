@@ -2,10 +2,10 @@
    Refreshed by scripts/update-github-stats.ps1 from the daily GitHub Action.
    This snapshot is what the page reads, so visitors never call the GitHub API. */
 window.GH_STATS = {
-  "updated": "2026-12-24T12:33:51Z",
+  "updated": "2026-12-25T12:20:04Z",
   "user": {
     "login": "ChrisMunnPS",
-    "publicRepos": 45,
+    "publicRepos": 46,
     "followers": 6
   },
   "totals": {
