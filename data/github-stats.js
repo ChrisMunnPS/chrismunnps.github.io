@@ -2,14 +2,14 @@
    Refreshed by scripts/update-github-stats.ps1 from the daily GitHub Action.
    This snapshot is what the page reads, so visitors never call the GitHub API. */
 window.GH_STATS = {
-  "updated": "2026-12-26T11:45:07Z",
+  "updated": "2026-12-29T13:38:23Z",
   "user": {
     "login": "ChrisMunnPS",
     "publicRepos": 47,
     "followers": 6
   },
   "totals": {
-    "stars": 28,
+    "stars": 29,
     "forks": 12
   },
   "top": [
@@ -20,7 +20,7 @@ window.GH_STATS = {
     },
     {
       "name": "AD-Health-Monitor",
-      "stars": 6,
+      "stars": 7,
       "url": "https://github.com/ChrisMunnPS/AD-Health-Monitor"
     },
     {
