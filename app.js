@@ -147,6 +147,7 @@
     { Name: 'Tenant Config Report', Stack: 'PowerShell \u00b7 Graph \u00b7 M365', Category: 'infra' },
     { Name: 'M365 License FinOps', Stack: 'PowerShell \u00b7 Graph \u00b7 FinOps', Category: 'infra' },
     { Name: 'Conditional Access Analyzer', Stack: 'PowerShell \u00b7 WPF \u00b7 Entra ID', Category: 'infra' },
+    { Name: 'M365 User Onboarding', Stack: 'PowerShell \u00b7 WPF \u00b7 M365', Category: 'infra' },
     { Name: 'M365 User Deprovisioning', Stack: 'PowerShell \u00b7 WPF \u00b7 M365', Category: 'infra' },
     { Name: 'Event Log Viewer v2.0', Stack: 'PowerShell \u00b7 WPF \u00b7 DFIR', Category: 'infra' },
     { Name: 'AD Health Monitor', Stack: 'Active Directory \u00b7 monitoring', Category: 'infra' },
